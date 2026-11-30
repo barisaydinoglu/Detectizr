@@ -1,116 +1,417 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <meta charset='utf-8'>
-    <meta http-equiv="X-UA-Compatible" content="chrome=1">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-    <link href='https://fonts.googleapis.com/css?family=Architects+Daughter' rel='stylesheet' type='text/css'>
-    <link rel="stylesheet" type="text/css" href="stylesheets/stylesheet.css" media="screen">
-    <link rel="stylesheet" type="text/css" href="stylesheets/github-light.css" media="screen">
-    <link rel="stylesheet" type="text/css" href="stylesheets/print.css" media="print">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detectizr</title>
+<meta name="description" content="Detectizr detects device, operating system, browser and screen, and writes them as classes on your html element. A Modernizr extension.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: an engineering datasheet for a small, honest library; exact, calm, no hype.
+IDEA: the page is the detector. It reads your browser the moment it loads and prints the result.
+PICTURE: your own <html class="..."> tag, written live by Detectizr, class by class.
+COLOUR and TYPE: cobalt title band, white panels, black ink, pale cobalt zones; Space Grotesk titles, Inter body, Plex Mono only for code.
+LAYOUT: full-width cobalt band holding the live readout, then exact panels on one baseline: tester, usage, install, options.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1f,#e8ecff);--muted:light-dark(#4a5170,#9aa3c7);
+--zone:light-dark(#eef2ff,#111733);--line:light-dark(#d5dcf5,#243061);--panel:light-dark(#ffffff,#0e1430);
+--cobalt:#1240e0;--cobalt-deep:light-dark(#0c2fb0,#0a1f7a);--on-cobalt:#ffffff;--chip:light-dark(#e3e9ff,#1a2350);--chip-ink:light-dark(#0c2fb0,#b9c8ff);
+--code-bg:light-dark(#0b0f1f,#060812);--code-ink:#dfe6ff;--ok:light-dark(#0b7a4b,#5fd3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:20px}
+p{margin:0 0 1em;max-width:68ch}a{color:inherit;text-underline-offset:3px}
+code,pre,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+code{font-size:.92em;overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+.zone{background:var(--zone)}
+button,select,textarea,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+/* nav */
+.top{background:var(--cobalt);color:var(--on-cobalt);padding:14px max(5vw,16px);border-bottom:1px solid rgba(255,255,255,.18)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.brand{font:600 18px "Space Grotesk",sans-serif;text-decoration:none;margin-right:auto}
+.top a.l{text-decoration:none;opacity:.9;padding:8px 0}.top a.l:hover{opacity:1;text-decoration:underline}
+/* hero */
+.hero{background:var(--cobalt);color:var(--on-cobalt);padding-top:clamp(32px,5vw,64px)}
+.hero h1{font-size:clamp(44px,7vw,84px);letter-spacing:-.02em}
+.lede{font-size:clamp(17px,1.6vw,20px);max-width:52ch;margin:14px 0 30px;opacity:.95}
+.readout{background:var(--panel);color:var(--ink);border-radius:14px;box-shadow:0 30px 60px -30px rgba(0,10,60,.6);overflow:hidden}
+.readout-h{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;align-items:baseline;padding:16px 22px;border-bottom:1px solid var(--line)}
+.readout-h strong{font:600 16px "Space Grotesk",sans-serif}
+.readout-h span{color:var(--muted);font-size:14px}
+.tag{padding:22px;font-size:clamp(15px,1.7vw,19px);line-height:2.1;background:var(--zone)}
+.tag .p{color:var(--muted)}
+.chip{display:inline-block;background:var(--chip);color:var(--chip-ink);border-radius:6px;padding:0 8px;margin:0 3px;line-height:1.7;font-weight:500;white-space:nowrap}
+.chip.in{animation:pop .35s ease-out both}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.chip.in{animation:none}}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
+.fact{padding:18px 22px;border-left:1px solid var(--line)}.fact:first-child{border-left:0}
+.fact dt{color:var(--muted);font-size:14px}
+.fact dd{margin:2px 0 0;font:600 22px/1.25 "Space Grotesk",sans-serif;overflow-wrap:anywhere}
+.fact small{display:block;color:var(--muted);font:400 14px Inter,sans-serif;margin-top:2px}
+.readout-f{display:flex;flex-wrap:wrap;gap:8px 18px;padding:14px 22px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.ua{flex:1 1 320px;overflow-wrap:anywhere}
+.hero-foot{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid transparent;font-weight:600;text-decoration:none;cursor:pointer;background:var(--cobalt);color:#fff}
+.btn.ghost{background:transparent;border-color:rgba(255,255,255,.55);color:#fff}
+.btn.quiet{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.btn:hover{filter:brightness(1.08)}
+/* tester */
+.sec-h{display:grid;gap:10px;margin-bottom:26px}
+.sec-h p{color:var(--muted);margin:0}
+.tester{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:start}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.preset{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:14px}
+.preset[aria-pressed=true]{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+label{display:block;font-weight:600;margin-bottom:6px}
+textarea{width:100%;min-height:120px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font:15px/1.5 "IBM Plex Mono",monospace;resize:vertical}
+.result{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.result .facts{border-top:0}
+.result .tag{border-top:1px solid var(--line);font-size:15px;line-height:2}
+.note{font-size:14px;color:var(--muted);margin-top:12px}
+/* usage */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h3{margin-bottom:10px}
+pre{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:16px 18px;font-size:14px;line-height:1.65;overflow-x:auto}
+.codebox{position:relative;margin:12px 0}
+.codebox:has(.copy) pre{padding-top:46px}
+.copy{position:absolute;top:8px;right:8px;min-height:32px;padding:0 10px;border-radius:7px;border:1px solid #3a4680;background:#141b3a;color:#dfe6ff;font-size:13px;cursor:pointer}
+.k{color:#8fb0ff}.s{color:#9fe3b8}.c{color:#8590b8}
+.live{border-radius:12px;padding:20px;border:2px dashed var(--line);font:600 18px "Space Grotesk",sans-serif}
+.live .say{display:none}
+html.desktop .live{border-color:var(--cobalt)}html.desktop .live .say-desktop{display:block}
+html.mobile .live{border-color:#e0128a}html.mobile .live .say-mobile{display:block}
+html.tablet .live{border-color:#0b9e6c}html.tablet .live .say-tablet{display:block}
+html.tv .live{border-color:#d98c00}html.tv .live .say-tv{display:block}
+.live small{display:block;font:400 14px Inter,sans-serif;color:var(--muted);margin-top:6px}
+/* install */
+.callout{border-left:4px solid var(--cobalt);background:var(--zone);padding:12px 16px;border-radius:0 10px 10px 0;font-size:15px}
+/* options table */
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:12px 16px;border-top:1px solid var(--line);vertical-align:top}
+th{background:var(--zone);font-weight:600;border-top:0}
+td:nth-child(-n+2){white-space:nowrap}
+/* footer */
+footer{background:var(--cobalt-deep);color:#fff}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:baseline}
+footer p{margin:0;opacity:.9}footer nav{display:flex;flex-wrap:wrap;gap:6px 20px;margin-left:auto}
+footer a{padding:6px 0;display:inline-block}
+@media(max-width:900px){.tester,.two{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.fact:nth-child(3){border-left:0}.fact:nth-child(n+3){border-top:1px solid var(--line)}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 16px;padding-inline-start:calc(16px + 8em);white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:600}.readout-h,.tag,.fact,.readout-f{padding-inline:16px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#">Detectizr</a>
+    <a class="l" href="#try">Try a user agent</a>
+    <a class="l" href="#usage">Usage</a>
+    <a class="l" href="#install">Install</a>
+    <a class="l" href="#options">Options</a>
+    <a class="l" href="https://github.com/barisaydinoglu/Detectizr">GitHub</a>
+  </div>
+</header>
 
-    <!--[if lt IE 9]>
-    <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
-    <![endif]-->
+<section class="band hero">
+  <div class="wrap">
+    <h1>Detectizr</h1>
+    <p class="lede">Detects the device, operating system, browser and screen, and writes them as classes on your <code>&lt;html&gt;</code> element, so you can style and script for them. A small Modernizr extension.</p>
 
-    <title>Detectizr by barisaydinoglu</title>
-  </head>
-
-  <body>
-    <header>
-      <div class="inner">
-        <h1>Detectizr</h1>
-        <h2>A Modernizr extension to detect device, device model, screen size, operating system, and browser details.</h2>
-        <a href="https://github.com/barisaydinoglu/Detectizr" class="button"><small>View project on</small> GitHub</a>
+    <div class="readout" aria-live="polite">
+      <div class="readout-h">
+        <strong>What Detectizr sees in your browser</strong>
+        <span id="ver">Detectizr is loading…</span>
       </div>
-    </header>
-
-    <div id="content-wrapper">
-      <div class="inner clearfix">
-        <section id="main-content">
-          <h1>
-<a id="detectizr" class="anchor" href="#detectizr" aria-hidden="true"><span class="octicon octicon-link"></span></a>Detectizr</h1>
-
-<p>Detectizr is a Modernizr extension to detect</p>
-
-<ul>
-<li>device</li>
-<li>device model</li>
-<li>screen size</li>
-<li>operating system</li>
-<li>operating system version</li>
-<li>browser</li>
-<li>browser version</li>
-<li>browser engine</li>
-<li>browser plugins</li>
-</ul>
-
-<p>Detection of these sets are optional and can be disabled.</p>
-
-<p>Detectable device types are: tv (includes smart tv and game console), mobile, tablet, and desktop.
-Device models of tv, mobile and tablet are being detected.</p>
-
-<p>Code quality of Detectizr is validated via <a href="http://www.jslint.com" title="JSLint">JSLint</a> &amp; <a href="http://www.jshint.com" title="JSHint">JSHint</a>.</p>
-
-<h1>
-<a id="sample-usage" class="anchor" href="#sample-usage" aria-hidden="true"><span class="octicon octicon-link"></span></a>Sample Usage</h1>
-
-<p>This is a library that uses your trusty little Modernizr to give you the possibility of specifying required features for a certain stylesheet.
-Using it is a simple matter, illustrated in the following excerpt:</p>
-
-<div class="highlight highlight-html"><pre>&lt;<span class="pl-ent">html</span>&gt;
-  &lt;<span class="pl-ent">head</span>&gt;
-<span class="pl-s1">    &lt;<span class="pl-ent">script</span> <span class="pl-e">src</span>=<span class="pl-s"><span class="pl-pds">"</span>modernizr.js<span class="pl-pds">"</span></span>&gt;&lt;/<span class="pl-ent">script</span>&gt;</span>
-<span class="pl-s1">    &lt;<span class="pl-ent">script</span> <span class="pl-e">src</span>=<span class="pl-s"><span class="pl-pds">"</span>detectizr.js<span class="pl-pds">"</span></span>&gt;&lt;/<span class="pl-ent">script</span>&gt;</span>
-  &lt;/<span class="pl-ent">head</span>&gt;
-  &lt;<span class="pl-ent">body</span>&gt;
-<span class="pl-s1">    &lt;<span class="pl-ent">script</span>&gt;</span>
-<span class="pl-s1">      Modernizr.Detectizr.detect({detectScreen<span class="pl-k">:</span><span class="pl-c1">false</span>});</span>
-<span class="pl-s1">    &lt;/<span class="pl-ent">script</span>&gt;</span>
-  &lt;/<span class="pl-ent">body</span>&gt;
-&lt;/<span class="pl-ent">html</span>&gt;</pre></div>
-
-<p>Just remember to include Modernizr before Detectizr, and you're good to go!</p>
-
-<p>Licensed under MIT license.</p>
-
-<h2>
-<a id="other-interesting-projects" class="anchor" href="#other-interesting-projects" aria-hidden="true"><span class="octicon octicon-link"></span></a>Other interesting projects</h2>
-
-<ul>
-<li>
-<a href="https://github.com/Modernizr/Modernizr" title="Modernizr">Modernizr</a> is required for Detectizer. Remember to put Modernizr before Detectizr.</li>
-<li>
-<a href="https://github.com/bjankord/Categorizr" title="Categorizr">Categorizr</a> is a server side device and OS detection script written in PHP. Detectizr inspired by its device detection.</li>
-<li>
-<a href="http://rafael.adm.br/css_browser_selector/" title="CSS Browser Selector">CSS Browser Selector</a> is a client side browser detection script. Detectizr inspired by its browser detection.</li>
-</ul>
-        </section>
-
-        <aside id="sidebar">
-          <a href="https://github.com/barisaydinoglu/Detectizr/zipball/master" class="button">
-            <small>Download</small>
-            .zip file
-          </a>
-          <a href="https://github.com/barisaydinoglu/Detectizr/tarball/master" class="button">
-            <small>Download</small>
-            .tar.gz file
-          </a>
-
-          <p class="repo-owner"><a href="https://github.com/barisaydinoglu/Detectizr"></a> is maintained by <a href="https://github.com/barisaydinoglu">barisaydinoglu</a>.</p>
-
-          <p>This page was generated by <a href="https://pages.github.com">GitHub Pages</a> using the Architect theme by <a href="https://twitter.com/jasonlong">Jason Long</a>.</p>
-        </aside>
+      <div class="tag mono" id="heroTag"><span class="p">&lt;html class="</span><span class="p">"&gt;</span></div>
+      <dl class="facts" id="heroFacts"></dl>
+      <div class="readout-f">
+        <span class="ua mono" id="heroUA"></span>
+        <a id="report" href="https://github.com/barisaydinoglu/Detectizr/issues/new">Something wrong? Report it with your user agent</a>
       </div>
     </div>
+
+    <div class="hero-foot">
+      <a class="btn quiet" href="#install">Install</a>
+      <a class="btn ghost" href="https://github.com/barisaydinoglu/Detectizr/releases/latest">What’s new</a>
+    </div>
+  </div>
+</section>
+
+<section class="band zone" id="try">
+  <div class="wrap">
+    <div class="sec-h">
+      <h2>Try any user agent</h2>
+      <p>Pick a device or paste a user agent string. Detectizr runs on it in an isolated frame, just as it would in that browser.</p>
+    </div>
+    <div class="tester">
+      <div>
+        <div class="presets" id="presets" role="group" aria-label="Example devices"></div>
+        <label for="uaInput">User agent</label>
+        <textarea id="uaInput" spellcheck="false"></textarea>
+      </div>
+      <div class="result" aria-live="polite">
+        <dl class="facts" id="tryFacts"></dl>
+        <div class="tag mono" id="tryTag"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="usage">
+  <div class="wrap">
+    <div class="sec-h">
+      <h2>Use the classes in CSS, or the object in JavaScript</h2>
+      <p>Load Modernizr first, then Detectizr. Detection runs as soon as the script loads.</p>
+    </div>
+    <div class="two">
+      <div class="card">
+        <h3>Style by device</h3>
+        <div class="codebox"><pre id="cssCode"><span class="c">/* this page does exactly this */</span>
+<span class="k">html.mobile</span> .live  { border-color: #e0128a; }
+<span class="k">html.tablet</span> .live  { border-color: #0b9e6c; }
+<span class="k">html.desktop</span> .live { border-color: #1240e0; }</pre></div>
+        <div class="live">
+          <span class="say say-desktop">Styled for desktop</span>
+          <span class="say say-mobile">Styled for mobile</span>
+          <span class="say say-tablet">Styled for tablet</span>
+          <span class="say say-tv">Styled for TV</span>
+          <small>This box changes with the class Detectizr put on this page. Open it on your phone to see.</small>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Read the results in JavaScript</h3>
+        <div class="codebox"><button class="copy" data-copy="jsCode" type="button">Copy</button><pre id="jsCode"><span class="k">if</span> (Detectizr.device.type === <span class="s">"mobile"</span>) {
+  <span class="c">// lighter images, bigger targets…</span>
+}
+Detectizr.os.name;        <span class="c">// "ios"</span>
+Detectizr.browser.major;  <span class="c">// "17"</span>
+
+<span class="c">// run again with only some detections</span>
+Detectizr.detect({ detectScreen: <span class="k">false</span> });</pre></div>
+        <p class="note">Your browser right now:</p>
+        <pre id="liveJson" class="mono" style="max-height:260px"></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band zone" id="install">
+  <div class="wrap">
+    <div class="sec-h">
+      <h2>Install</h2>
+      <p>Detectizr needs a Modernizr build that includes <code>addTest</code>; include <code>mq</code> as well for screen size detection.</p>
+    </div>
+    <div class="two">
+      <div class="card">
+        <h3>CDN</h3>
+        <div class="codebox"><button class="copy" data-copy="cdnCode" type="button">Copy</button><pre id="cdnCode">&lt;script src="modernizr.js"&gt;&lt;/script&gt;
+&lt;script src="https://cdn.jsdelivr.net/gh/barisaydinoglu/Detectizr@2/dist/detectizr.min.js"&gt;&lt;/script&gt;</pre></div>
+        <p class="note"><code>@2</code> always serves the newest 2.x release. For production, pin an exact version such as <code>@2.3.0</code>; every version is listed on the <a href="https://github.com/barisaydinoglu/Detectizr/releases">releases page</a>, with the files attached.</p>
+      </div>
+      <div class="card">
+        <h3>npm</h3>
+        <div class="codebox"><button class="copy" data-copy="npmCode" type="button">Copy</button><pre id="npmCode">npm install detectizr</pre></div>
+        <p class="callout">npm still serves 2.2.0 from 2015 while the package ownership is being transferred. Use the CDN link or a release download for the latest version.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="options">
+  <div class="wrap">
+    <div class="sec-h">
+      <h2>Options</h2>
+      <p>Pass them to <code>Detectizr.detect(options)</code>. Everything is on by default, except adding classes for features that are not present.</p>
+    </div>
+    <table class="stack">
+      <thead><tr><th>Option</th><th>Default</th><th>What it does</th></tr></thead>
+      <tbody id="optRows"></tbody>
+    </table>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <p>Detectizr by Baris Aydinoglu and contributors. MIT licensed.</p>
+    <nav>
+      <a href="https://github.com/barisaydinoglu/Detectizr">Source</a>
+      <a href="https://github.com/barisaydinoglu/Detectizr/blob/master/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/barisaydinoglu/Detectizr/issues">Issues</a>
+      <a href="https://modernizr.com">Modernizr</a>
+    </nav>
+  </div>
+</footer>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="javascripts/modernizr.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/barisaydinoglu/Detectizr@2/dist/detectizr.min.js"></script>
+<script>
+{
+  const REAL_UA = navigator.userAgent || "";
+  const IGNORE = new Set(["js", "no-js"]);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = id => document.getElementById(id);
+
+  const PRESETS = [
+    { name: "iPhone", ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1" },
+    { name: "Android phone", ua: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" },
+    { name: "Android tablet", ua: "Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" },
+    { name: "iPad (iOS 9)", ua: "Mozilla/5.0 (iPad; CPU OS 9_3 like Mac OS X) AppleWebKit/601.1.46 (KHTML, like Gecko) Version/9.0 Mobile/13E234 Safari/601.1" },
+    { name: "Windows Chrome", ua: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" },
+    { name: "Mac Safari", ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15" },
+    { name: "Linux Firefox", ua: "Mozilla/5.0 (X11; Linux x86_64; rv:132.0) Gecko/20100101 Firefox/132.0" },
+    { name: "Smart TV", ua: "Mozilla/5.0 (SMART-TV; X11; Linux i686) AppleWebKit/534.7 (KHTML, like Gecko) Version/5.0 Safari/534.7" },
+    { name: "Xbox", ua: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; Xbox; Xbox One) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.102 Safari/537.36 Edge/18.19041" },
+    { name: "Googlebot", ua: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" }
+  ];
+
+  const OPTIONS = [
+    ["detectDevice", "true", "Device type (tv, tablet, mobile, desktop) and orientation."],
+    ["detectDeviceModel", "true", "Device model class, such as iphone, ipad, android, kindle or smartTv."],
+    ["detectScreen", "true", "Screen size classes (smallscreen, verysmallscreen, veryverysmallscreen) and highresolution on phones and tablets. Needs Modernizr.mq."],
+    ["detectOS", "true", "Operating system name and version, such as windows10 or ios17_1, plus 32bit or 64bit."],
+    ["detectBrowser", "true", "Browser name, version, engine and language."],
+    ["detectPlugins", "true", "Legacy plugins: Flash, Java, Silverlight, QuickTime, Adobe Reader, Windows Media."],
+    ["addAllFeaturesAsClass", "false", "Also add no- classes for everything that was not detected, such as no-mobile."]
+  ];
+
+  function snapshot() {
+    const D = window.Detectizr;
+    const classes = document.documentElement.className.split(/\s+/).filter(c => c && !IGNORE.has(c));
+    return { classes, device: D.device || {}, os: D.os || {}, browser: D.browser || {} };
+  }
+
+  // Each try runs in a fresh, invisible same-size frame whose navigator.userAgent is
+  // replaced before Modernizr and Detectizr load: exactly what a browser with that
+  // user agent would get, and this page's own classes are never touched.
+  const SRC = [...document.scripts].map(s => s.src).filter(s => /modernizr|detectizr/i.test(s));
+  let runId = 0;
+  function runOn(ua) {
+    const id = ++runId;
+    return new Promise(resolve => {
+      const f = document.createElement("iframe");
+      f.setAttribute("aria-hidden", "true");
+      f.tabIndex = -1;
+      f.style.cssText = `position:fixed;left:0;top:0;width:${innerWidth}px;height:${innerHeight}px;border:0;visibility:hidden;pointer-events:none`;
+      const uaJs = JSON.stringify(ua).replace(/</g, "\\u003c");
+      f.srcdoc = `<!DOCTYPE html><html><head><script>Object.defineProperty(navigator,"userAgent",{get:function(){return ${uaJs}}});Object.defineProperty(navigator,"vendor",{get:function(){return ""}});<\/script>` +
+        SRC.map(u => `<script src="${esc(u)}"><\/script>`).join("") + `</head><body></body></html>`;
+      f.onload = () => setTimeout(() => {
+        let snap = null;
+        try {
+          const w = f.contentWindow;
+          if (w.Detectizr) {
+            const classes = w.document.documentElement.className.split(/\s+/).filter(c => c && !IGNORE.has(c));
+            snap = JSON.parse(JSON.stringify({ classes, device: w.Detectizr.device, os: w.Detectizr.os, browser: w.Detectizr.browser }));
+          }
+        } catch (err) { snap = null; }
+        f.remove();
+        if (id === runId) resolve(snap);
+      }, 40);
+      document.body.appendChild(f);
+    });
+  }
+
+  const NAMES = { ios: "iOS", "mac os": "macOS", blackberry: "BlackBerry", ie: "Internet Explorer", tv: "TV", freebsd: "FreeBSD", webtv: "WebTV", irix: "IRIX", sun: "Solaris", bsd: "BSD" };
+  const cap = s => s ? (NAMES[s] || s.charAt(0).toUpperCase() + s.slice(1)) : "";
+  const or = (v, d) => (v === undefined || v === null || v === "") ? d : v;
+
+  function factsHTML(s) {
+    const dev = s.device, os = s.os, br = s.browser;
+    const scr = dev.screen || {};
+    const rows = [
+      ["Device", cap(or(dev.type, "unknown")), or(dev.model, "no model detected")],
+      ["Operating system", os.name ? cap(os.name) + (os.version ? " " + os.version : "") : "Unknown", or(os.addressRegisterSize, "")],
+      ["Browser", br.name ? cap(br.name) + (br.major ? " " + br.major : "") : "Unknown", br.engine ? "engine: " + br.engine : "engine unknown"],
+      ["Screen", cap(or(dev.orientation, "—")), [scr.size ? scr.size + " screen" : "", scr.resolution === "high" ? "high resolution" : ""].filter(Boolean).join(", ") || "regular size"]
+    ];
+    return rows.map(r => `<div class="fact"><dt>${esc(r[0])}</dt><dd>${esc(r[1])}<small>${esc(r[2])}</small></dd></div>`).join("");
+  }
+
+  function tagHTML(classes, animate) {
+    const chips = classes.map((c, i) => `<span class="chip${animate ? " in" : ""}" style="${animate ? `animation-delay:${i * 70}ms` : ""}">${esc(c)}</span>`).join("");
+    return `<span class="p">&lt;html class="</span>${chips}<span class="p">"&gt;</span>`;
+  }
+
+  function renderHero(animate) {
+    const s = snapshot();
+    $("heroTag").innerHTML = tagHTML(s.classes, animate && !reduced);
+    $("heroFacts").innerHTML = factsHTML(s);
+    $("heroUA").textContent = REAL_UA;
+    const json = { device: s.device, os: s.os, browser: Object.assign({}, s.browser, { userAgent: "…" }) };
+    $("liveJson").textContent = JSON.stringify(json, null, 2);
+  }
+
+  async function renderTry(ua) {
+    const s = await runOn(ua);
+    if (!s) return;
+    $("tryFacts").innerHTML = factsHTML(s);
+    $("tryTag").innerHTML = tagHTML(s.classes, false);
+  }
+
+  function selectPreset(i) {
+    for (const b of document.querySelectorAll(".preset")) b.setAttribute("aria-pressed", String(+b.dataset.i === i));
+  }
+
+  if (!window.Detectizr || !window.Modernizr) {
+    $("ver").textContent = "Detectizr could not be loaded.";
+  } else {
+    $("ver").textContent = "Detected live with the latest Detectizr 2.x";
+    const issue = "Detection problem: " + REAL_UA.slice(0, 80);
+    $("report").href = "https://github.com/barisaydinoglu/Detectizr/issues/new?title=" + encodeURIComponent(issue) +
+      "&body=" + encodeURIComponent("User agent:\n\n```\n" + REAL_UA + "\n```\n\nExpected:\n\nDetected:\n");
+    renderHero(true);
+    // phones and tablets get their orientation a moment after load
+    setTimeout(() => renderHero(false), 80);
+
+    $("presets").innerHTML = PRESETS.map((p, i) => `<button type="button" class="preset" data-i="${i}" aria-pressed="false">${esc(p.name)}</button>`).join("");
+    $("presets").addEventListener("click", e => {
+      const b = e.target.closest(".preset");
+      if (!b) return;
+      const p = PRESETS[+b.dataset.i];
+      $("uaInput").value = p.ua;
+      selectPreset(+b.dataset.i);
+      renderTry(p.ua);
+    });
+    let typing;
+    $("uaInput").addEventListener("input", e => { selectPreset(-1); clearTimeout(typing); typing = setTimeout(() => renderTry(e.target.value), 200); });
+    $("uaInput").value = PRESETS[0].ua;
+    selectPreset(0);
+    renderTry(PRESETS[0].ua);
+
+    let t;
+    window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => renderHero(false), 120); });
+  }
+
+  $("optRows").innerHTML = OPTIONS.map(o => `<tr><td><code>${esc(o[0])}</code></td><td><code>${esc(o[1])}</code></td><td>${esc(o[2])}</td></tr>`).join("");
+
+  document.addEventListener("click", e => {
+    const b = e.target.closest(".copy");
+    if (!b) return;
+    const text = $(b.dataset.copy).textContent;
+    const done = ok => { b.textContent = ok ? "Copied" : "Select and copy"; setTimeout(() => { b.textContent = "Copy"; }, 1600); };
+    try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (err) { done(false); }
+  });
+}
+</script>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-8YJ4ZQZ3PL"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-
   gtag('config', 'G-8YJ4ZQZ3PL');
 </script>
-  </body>
+</body>
 </html>
