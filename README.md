@@ -29,9 +29,13 @@ Load Detectizr after Modernizr.
 
 **CDN (jsDelivr)**
 
+<!-- x-release-please-start-version -->
 ```html
 <script src="https://cdn.jsdelivr.net/gh/barisaydinoglu/Detectizr@2.3.0/dist/detectizr.min.js"></script>
 ```
+<!-- x-release-please-end -->
+
+The version above is updated with every release. To always get the newest 2.x release instead, use `@2`; it can take a few days to update because of CDN caching.
 
 **npm**
 
@@ -39,7 +43,7 @@ Load Detectizr after Modernizr.
 npm install detectizr
 ```
 
-> The npm package is currently at 2.2.0 (2015) while its ownership is being transferred. Use the CDN link above, or download the files from the [latest release](https://github.com/barisaydinoglu/Detectizr/releases/latest), to get 2.3.0.
+> The npm package is currently at 2.2.0 (2015) while its ownership is being transferred. Use the CDN link above, or download the files from the [latest release](https://github.com/barisaydinoglu/Detectizr/releases/latest), to get the latest version.
 
 **Download**
 
