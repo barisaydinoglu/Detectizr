@@ -276,14 +276,14 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 				// Check if user agent is a Tablet
 				device.type = deviceTypes[1];
 				device.model = String(exec(/playbook/) || "");
+			} else if (test(/kindle|silk|\bkf[a-z]{2,4}\b/)) {
+				// Check if user agent is a Kindle or a Fire tablet: Silk browser or a KF... model code
+				device.type = deviceTypes[1];
+				device.model = "kindle";
 			} else if (test(/linux/) && test(/android/) && !test(/fennec|mobi|htc.magic|htcX06ht|nexus.one|sc-02b|fone.945/)) {
 				// Check if user agent is an Android Tablet
 				device.type = deviceTypes[1];
 				device.model = "android";
-			} else if (test(/kindle/) || (test(/mac.os/) && test(/silk/))) {
-				// Check if user agent is a Kindle or Kindle Fire
-				device.type = deviceTypes[1];
-				device.model = "kindle";
 			} else if (test(/gt-p10|sc-01c|shw-m180s|sgh-t849|sch-i800|shw-m180l|sph-p100|sgh-i987|zt180|htc(.flyer|\_flyer)|sprint.atp51|viewpad7|pandigital(sprnova|nova)|ideos.s7|dell.streak.7|advent.vega|a101it|a70bht|mid7015|next2|nook/) || (test(/mb511/) && test(/rutem/))) {
 				// Check if user agent is a pre Android 3.0 Tablet
 				device.type = deviceTypes[1];
@@ -313,7 +313,7 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 						// iPadOS 13+ sends a Mac user agent; only the touch screen tells them apart
 						device.type = deviceTypes[1];
 						device.model = "ipad";
-					} else if (test(/macintosh|powerpc/) && !test(/silk/)) {
+					} else if (test(/macintosh|powerpc/)) {
 						// Check if agent is Mac Desktop
 						device.type = deviceTypes[3];
 						device.model = "mac";
@@ -392,7 +392,8 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 					} else {
 						setVersion(os, (test(/os\s([\d_]+)/) ? RegExp.$1 : "").replace(/_/g, "."));
 					}
-				} else if (device.model === "android") {
+				} else if (device.model === "android" || (device.model === "kindle" && is("android"))) {
+					// Fire tablets run Fire OS, which is Android
 					os.name = "android";
 					setVersion(os, (test(/android\s([\d\.]+)/) ? RegExp.$1 : ""));
 				} else if (device.model === "blackberry") {
@@ -497,6 +498,11 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 				setVersion(browser, (test(/version\/([\d\.]+)/) ? RegExp.$1 : (test(/opera(\s|\/)([\d\.]+)/) ? RegExp.$2 : "")));
 			} else if (is("konqueror")) {
 				browser.name = "konqueror";
+			} else if (test(/silk\/([\d\.]+)/)) {
+				// Amazon Silk on Fire tablets
+				browser.engine = "webkit";
+				browser.name = "silk";
+				setVersion(browser, RegExp.$1);
 			} else if (test(/samsungbrowser\/([\d\.]+)/)) {
 				// Samsung Internet
 				browser.engine = "webkit";
