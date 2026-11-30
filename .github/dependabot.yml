@@ -1,0 +1,58 @@
+# Dependabot keeps the dev dependencies and the GitHub Actions used in CI up to date.
+# Docs: https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      # on the first day of every month
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    # Wait before proposing brand-new releases, so a compromised or broken release
+    # has time to be caught. Security updates are not delayed.
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    versioning-strategy: increase
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    # "chore(deps-dev): ..." keeps these out of the changelog and does not trigger a
+    # release: Detectizr has no runtime dependencies, only tooling.
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+    groups:
+      # one monthly PR for all minor and patch updates
+      dev-dependencies:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+      # security fixes for any package, grouped into one PR
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+    # major updates stay one PR per package: they can need code changes
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      # on the first day of every month
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    cooldown:
+      default-days: 7
+    labels:
+      - dependencies
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns:
+          - "*"
