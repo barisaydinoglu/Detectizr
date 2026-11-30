@@ -4,6 +4,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.1](https://github.com/barisaydinoglu/Detectizr/compare/v2.3.0...v2.3.1) (2026-11-30)
+
+
+### Fixed
+
+* apply detect() settings to that call only ([d51c019](https://github.com/barisaydinoglu/Detectizr/commit/d51c01926e8a1dd1f45d5bef65a85a9969b55a00))
+* detect Darwin user agents as macOS instead of Windows ([f991031](https://github.com/barisaydinoglu/Detectizr/commit/f991031edab437068043fb32d866dcc9039493c2))
+* detect plugins through ActiveX on Internet Explorer ([101bd5f](https://github.com/barisaydinoglu/Detectizr/commit/101bd5f45e03d53d6ca8fbe4c20af0dc7a367f9b)), closes [#36](https://github.com/barisaydinoglu/Detectizr/issues/36)
+* detect plugins whose description contains "undefined" ([a07e244](https://github.com/barisaydinoglu/Detectizr/commit/a07e24449a90aa7fe31b42e0bd649e418f7bdd60))
+* do not crash when device or browser detection is disabled ([0d98c7b](https://github.com/barisaydinoglu/Detectizr/commit/0d98c7be3b1f9573dae0b4353a33349ecf19880a))
+* keep the page's own window.onresize handler ([ee3eeff](https://github.com/barisaydinoglu/Detectizr/commit/ee3eeffae47a309c26c0103b02d49e9c9538e8a8))
+* remove the results of an earlier detect() when detecting again ([f3f3eed](https://github.com/barisaydinoglu/Detectizr/commit/f3f3eedde9a35fce9c2e7e3381c0a15f729fb197))
+
 ## [2.3.0] - 2026-11-30
 
 The first release since 2.2.0 (December 2015). It ships the community fixes that
