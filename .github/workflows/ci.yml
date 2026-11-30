@@ -5,9 +5,16 @@ on:
     branches: [master]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # lets Codecov verify the upload with OIDC instead of a stored token
+      id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,3 +32,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run ci
+      - name: Upload coverage to Codecov
+        # forks get no OIDC token; a failed upload never fails the build
+        uses: codecov/codecov-action@v5
+        with:
+          use_oidc: true
+          files: ./coverage/lcov.info
+          fail_ci_if_error: false

@@ -1,5 +1,6 @@
 # Detectizr
 [![CI](https://github.com/barisaydinoglu/Detectizr/actions/workflows/ci.yml/badge.svg)](https://github.com/barisaydinoglu/Detectizr/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/barisaydinoglu/Detectizr/branch/master/graph/badge.svg)](https://codecov.io/gh/barisaydinoglu/Detectizr)
 [![jsDelivr Hits](https://data.jsdelivr.com/v1/package/npm/detectizr/badge?style=rounded)](https://www.jsdelivr.com/package/npm/detectizr)
 
 

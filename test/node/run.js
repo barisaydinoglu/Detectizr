@@ -46,7 +46,9 @@ QUnit.on("runEnd", function(run) {
 		coverageMap: map,
 		watermarks: libReport.getDefaultWatermarks()
 	});
-	["text", "lcov", "json-summary"].forEach(function(name) {
+	// A run against a built file (DETECTIZR_SRC) only prints its summary, so it does
+	// not overwrite the source coverage in ./coverage that CI uploads to Codecov.
+	(process.env.DETECTIZR_SRC ? ["text"] : ["text", "lcov", "json-summary"]).forEach(function(name) {
 		reports.create(name).execute(context);
 	});
 
