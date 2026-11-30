@@ -177,7 +177,7 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 			plugin = plugins[j];
 			haystack = plugin.name + plugin.description;
 			pluginFoundText = 0;
-			for (k = substrs.length; k >= 0; k--) {
+			for (k = substrs.length - 1; k >= 0; k--) {
 				if (haystack.indexOf(substrs[k]) !== -1) {
 					pluginFoundText += 1;
 				}
