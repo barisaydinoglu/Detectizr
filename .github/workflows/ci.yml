@@ -10,6 +10,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: dist/ only changes in release PRs
+        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--')
+        run: |
+          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -q '^dist/'; then
+            echo "::error::dist/ is generated in the release PR. Please revert your changes to dist/."
+            exit 1
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
