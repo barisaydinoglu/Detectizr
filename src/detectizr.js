@@ -36,7 +36,7 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		}, {
 			name: "flash",
 			substrs: ["Shockwave Flash"],
-			progIds: ["ShockwaveFlash.ShockwaveFlash.1"]
+			progIds: ["ShockwaveFlash.ShockwaveFlash", "ShockwaveFlash.ShockwaveFlash.1"]
 		}, {
 			name: "wmplayer",
 			substrs: ["Windows Media"],
@@ -194,6 +194,7 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		for (j = progIds.length - 1; j >= 0; j--) {
 			try {
 				new ActiveXObject(progIds[j]);
+				return true;
 			} catch (e) {
 				// Ignore
 			}
