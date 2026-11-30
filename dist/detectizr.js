@@ -1,11 +1,11 @@
 /*!
- * Detectizr v2.2.0
+ * Detectizr v2.3.0
  * http://barisaydinoglu.github.com/Detectizr/
  *
  * Written by Baris Aydinoglu (http://baris.aydinoglu.info) - Copyright 2012
  * Released under the MIT license
  *
- * Date: 2016-11-10T12:08Z
+ * Date: 2026-11-30T21:28Z
  */
 window.Detectizr = (function(window, navigator, document, undefined) {
 	var Detectizr = {},
@@ -94,9 +94,6 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 
 	// convert string to camelcase
 	function toCamel(string) {
-		if (string === null || string === undefined) {
-			return "";
-		}
 		return String(string).replace(/((\s|\-|\.)+[a-z0-9])/g, function($1) {
 			return $1.toUpperCase().replace(/(\s|\-|\.)/g, "");
 		});
@@ -104,27 +101,24 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 
 	// removeClass function inspired from jQuery.removeClass
 	function removeClass(element, value) {
-		var class2remove = value || "",
+		var class2remove = value,
 			cur = element.nodeType === 1 && (element.className ? (" " + element.className + " ").replace(rclass, " ") : "");
 		if (cur) {
 			while (cur.indexOf(" " + class2remove + " ") >= 0) {
 				cur = cur.replace(" " + class2remove + " ", " ");
 			}
-			element.className = value ? trim(cur) : "";
+			element.className = trim(cur);
 		}
 	}
 
 	// add version test to Modernizr
+	// add version test to Modernizr; callers guarantee version and major are set
 	function addVersionTest(version, major, minor) {
-		if (!!version) {
-			version = toCamel(version);
-			if (!!major) {
-				major = toCamel(major);
-				addConditionalTest(version + major, true);
-				if (!!minor) {
-					addConditionalTest(version + major + "_" + minor, true);
-				}
-			}
+		version = toCamel(version);
+		major = toCamel(major);
+		addConditionalTest(version + major, true);
+		if (!!minor) {
+			addConditionalTest(version + major + "_" + minor, true);
 		}
 	}
 
@@ -134,7 +128,6 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 			if (options.addAllFeaturesAsClass) {
 				Modernizr.addTest(feature, test);
 			} else {
-				test = typeof test === "function" ? test() : test;
 				if (test) {
 					Modernizr.addTest(feature, true);
 				} else {
@@ -147,24 +140,15 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 
 	// set version based on versionFull
 	function setVersion(versionType, versionFull) {
-		versionType.version = versionFull;
+		// String.split always returns at least one element
 		var versionArray = versionFull.split(".");
-		if (versionArray.length > 0) {
-			versionArray = versionArray.reverse();
-			versionType.major = versionArray.pop();
-			if (versionArray.length > 0) {
-				versionType.minor = versionArray.pop();
-				if (versionArray.length > 0) {
-					versionArray = versionArray.reverse();
-					versionType.patch = versionArray.join(".");
-				} else {
-					versionType.patch = "0";
-				}
-			} else {
-				versionType.minor = "0";
-			}
+		versionType.version = versionFull;
+		versionType.major = versionArray[0];
+		if (versionArray.length > 1) {
+			versionType.minor = versionArray[1];
+			versionType.patch = versionArray.length > 2 ? versionArray.slice(2).join(".") : "0";
 		} else {
-			versionType.major = "0";
+			versionType.minor = "0";
 		}
 	}
 
@@ -518,12 +502,10 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		return detect(settings);
 	};
 	Detectizr.init = function() {
-		if (Detectizr !== undefined) {
-			Detectizr.browser = {
-				userAgent: (navigator.userAgent || navigator.vendor || window.opera || "").toLowerCase()
-			};
-			Detectizr.detect();
-		}
+		Detectizr.browser = {
+			userAgent: (navigator.userAgent || navigator.vendor || window.opera || "").toLowerCase()
+		};
+		Detectizr.detect();
 	};
 	Detectizr.init();
 
