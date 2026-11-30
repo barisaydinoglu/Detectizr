@@ -133,6 +133,26 @@ QUnit.module("device type", function() {
 		assert.notStrictEqual(D.os.name, "chromeos");
 	});
 
+	QUnit.test("Fire tablets are Kindle tablets running Android (#23)", function(assert) {
+		[
+			// Silk, from Amazon's developer guide
+			["Mozilla/5.0 (Linux; Android 4.4.3; KFTHWI Build/KTU84M) AppleWebKit/537.36 (KHTML, like Gecko) Silk/44.1.54 like Chrome/44.0.2403.63 Safari/537.36", "4.4.3", "silk"],
+			["Mozilla/5.0 (Linux; Android 9; KFTRWI) AppleWebKit/537.36 (KHTML, like Gecko) Silk/131.3.1 like Chrome/131.0.6778.260 Safari/537.36", "9", "silk"],
+			// an app's WebView on a Fire tablet: no Silk, only the KF model code
+			["Mozilla/5.0 (Linux; Android 9; KFMAWI Build/PS7326; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Safari/537.36", "9", "chrome"]
+		].forEach(function(c) {
+			var D = run(c[0]);
+			assert.strictEqual(D.device.type, "tablet", c[0]);
+			assert.strictEqual(D.device.model, "kindle");
+			assert.strictEqual(D.os.name, "android");
+			assert.strictEqual(D.os.version, c[1]);
+			assert.strictEqual(D.browser.name, c[2]);
+		});
+		var Kindle = run("Mozilla/5.0 (Linux; U; en-US) AppleWebKit/528.5+ (KHTML, like Gecko) Version/4.0 Kindle/3.0 (screen 600x800; rotate)");
+		assert.strictEqual(Kindle.device.model, "kindle", "e-ink Kindle");
+		assert.strictEqual(Kindle.os.name, "linux", "e-ink Kindles are not Android");
+	});
+
 	QUnit.test("adds the device type and model as classes and removes the others", function(assert) {
 		var w = load({ className: "no-js tv tablet" });
 		detectUA(w, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) Mobile Safari");
