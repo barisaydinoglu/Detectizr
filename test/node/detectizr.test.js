@@ -113,6 +113,26 @@ QUnit.module("device type", function() {
 		assert.strictEqual(D.browser.major, "33");
 	});
 
+	QUnit.test("Chromebooks are desktops, also on ARM and with Android apps (#44)", function(assert) {
+		[
+			"Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+			"Mozilla/5.0 (X11; CrOS armv7l 13597.84.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/88.0.4324.186 Safari/537.36",
+			"Mozilla/5.0 (X11; CrOS aarch64 15359.58.0; Android 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Mobile Safari/537.36"
+		].forEach(function(ua) {
+			var w = load();
+			var D = detectUA(w, ua);
+			assert.strictEqual(D.device.type, "desktop", ua);
+			assert.strictEqual(D.os.name, "chromeos", ua);
+			assert.ok(htmlClasses(w).indexOf("mobile") === -1, "no mobile class");
+		});
+	});
+
+	QUnit.test("\"Microsoft\" in a user agent is not ChromeOS", function(assert) {
+		var D = run("Mozilla/5.0 (Windows Phone 10.0; Android 6.0.1; Microsoft; Lumia 950) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/52.0.2743.116 Mobile Safari/537.36 Edge/15.14977");
+		assert.strictEqual(D.device.type, "mobile");
+		assert.notStrictEqual(D.os.name, "chromeos");
+	});
+
 	QUnit.test("adds the device type and model as classes and removes the others", function(assert) {
 		var w = load({ className: "no-js tv tablet" });
 		detectUA(w, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) Mobile Safari");
@@ -371,6 +391,7 @@ QUnit.module("operating system", function() {
 		["mac os x without version", "Mozilla/5.0 (Macintosh; Intel Mac OS X)", "mac os", "os x", "os x", "0"],
 		["mac without version info", "Mozilla/5.0 (Macintosh)", "mac os", undefined],
 		["webtv", "Mozilla/4.0 WebTV/2.6 (compatible; MSIE 4.0)", "webtv", undefined],
+		["chromeos", "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36", "chromeos", undefined],
 		["linux (x11)", "Mozilla/5.0 (X11; U; Linux i686)", "linux", undefined],
 		["linux (inux)", "Mozilla/5.0 (Linux) Mobile", "linux", undefined],
 		["sunos", "Mozilla/5.0 (SunOS 5.8 sun4u)", "sun", undefined],
