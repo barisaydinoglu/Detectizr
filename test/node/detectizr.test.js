@@ -109,6 +109,50 @@ QUnit.module("device type", function() {
 		assert.strictEqual(w.Detectizr.browser.userAgent, "mozilla/5.0 (windows nt 10.0)");
 	});
 
+	QUnit.test("a second detect() removes the classes of the first", function(assert) {
+		var w = load();
+		detectUA(w, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 Version/17.1 Mobile/15E148 Safari/604.1");
+		assert.ok(htmlClasses(w).indexOf("ios17_1") !== -1, "first detection applied");
+		detectUA(w, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36");
+		var classes = htmlClasses(w);
+		["mobile", "iphone", "ios", "ios17", "ios17_1", "32bit", "safari", "safari17", "safari17_1", "portrait"].forEach(function(cls) {
+			assert.ok(classes.indexOf(cls) === -1, "removed " + cls);
+		});
+		["desktop", "windows", "windows10", "64bit", "chrome", "chrome131", "webkit", "landscape"].forEach(function(cls) {
+			assert.ok(classes.indexOf(cls) !== -1, "has " + cls);
+		});
+		assert.strictEqual(w.Modernizr.iphone, undefined, "Modernizr.iphone removed");
+		assert.strictEqual(w.Modernizr.webkit, true, "unchanged features stay");
+	});
+
+	QUnit.test("stale classes are removed in addAllFeaturesAsClass mode too", function(assert) {
+		var w = load();
+		detectUA(w, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/17.1 Safari/605.1.15", { addAllFeaturesAsClass: true });
+		detectUA(w, "Mozilla/5.0 (Windows NT 10.0) Chrome/131.0 Safari/537.36", { addAllFeaturesAsClass: true });
+		var classes = htmlClasses(w);
+		["mac", "safari17"].forEach(function(cls) {
+			assert.ok(classes.indexOf(cls) === -1, "removed " + cls);
+		});
+		assert.ok(classes.indexOf("chrome131") !== -1);
+	});
+
+	QUnit.test("features are removed whatever case Modernizr stored them in", function(assert) {
+		var w = load();
+		w.Modernizr.addTest = function(feature, test) {
+			// like Modernizr 3: lowercase names
+			var name = feature.toLowerCase();
+			w.Modernizr[name] = !!test;
+			w.document.documentElement.className += " " + name;
+		};
+		w.Detectizr.browser = { userAgent: "mozilla/5.0 (smart-tv; x11; linux i686) applewebkit/534.7 version/5.0 safari/534.7" };
+		w.Detectizr.detect();
+		assert.strictEqual(w.Modernizr.smarttv, true, "stored lowercase");
+		w.Detectizr.browser = { userAgent: "mozilla/5.0 (windows nt 10.0) chrome/131.0 safari/537.36" };
+		w.Detectizr.detect();
+		assert.strictEqual(w.Modernizr.smarttv, undefined, "smartTv removed");
+		assert.ok(htmlClasses(w).indexOf("smarttv") === -1, "smarttv class removed");
+	});
+
 	QUnit.test("detectDeviceModel:false skips the model class", function(assert) {
 		var w = load();
 		detectUA(w, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) Mobile Safari", { detectDeviceModel: false });
@@ -453,15 +497,19 @@ QUnit.module("browser", function() {
 		}).length, 0);
 	});
 
-	QUnit.test("version fields are not reset between detect() calls", function(assert) {
-		// Documents current behaviour: Detectizr.browser is reused, so a later
-		// single-part version keeps the patch of the previous detection.
+	QUnit.test("browser values of an earlier detect() do not remain", function(assert) {
 		var w = load();
 		detectUA(w, "Mozilla/5.0 Chrome/131.2.3");
 		w.Detectizr.browser.userAgent = "mozilla/5.0 firefox/132";
 		w.Detectizr.detect();
+		assert.strictEqual(w.Detectizr.browser.name, "firefox");
 		assert.strictEqual(w.Detectizr.browser.minor, "0");
-		assert.strictEqual(w.Detectizr.browser.patch, "3");
+		assert.strictEqual(w.Detectizr.browser.patch, undefined, "no patch left from chrome 131.2.3");
+
+		w.Detectizr.browser.userAgent = "somethingcompletelyunknown/1.0";
+		w.Detectizr.detect();
+		assert.strictEqual(w.Detectizr.browser.name, undefined, "no name left from firefox");
+		assert.strictEqual(w.Detectizr.browser.userAgent, "somethingcompletelyunknown/1.0");
 	});
 
 	QUnit.test("language prefers navigator.userLanguage", function(assert) {

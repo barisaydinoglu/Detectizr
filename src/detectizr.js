@@ -55,7 +55,9 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		docElement = document.documentElement,
 		resizeTimeoutId,
 		oldOrientation,
-		listeningToResize = false;
+		listeningToResize = false,
+		// features this detection added, so a later detect() can remove stale ones
+		currentFeatures = [];
 
 	// Create Global "extend" method, so Detectizr does not need jQuery.extend
 	function extend(obj, extObj) {
@@ -87,6 +89,17 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 	// simplified and localized regex exec method as one parameter fixed as useragent
 	function exec(regex) {
 		return regex.exec(Detectizr.browser.userAgent);
+	}
+
+	// Array.prototype.indexOf is missing in IE8
+	function contains(list, value) {
+		var i;
+		for (i = list.length - 1; i >= 0; i--) {
+			if (list[i] === value) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	// localized string trim method
@@ -125,16 +138,27 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 	}
 
 	// add test to Modernizr based on a condition
+	// remove a feature from Modernizr and <html>; Modernizr 3 lowercases names
+	function removeFeature(feature) {
+		delete Modernizr[feature];
+		delete Modernizr[feature.toLowerCase()];
+		removeClass(docElement, feature);
+		removeClass(docElement, feature.toLowerCase());
+	}
+
+	// add test to Modernizr based on a condition
 	function addConditionalTest(feature, test) {
 		if (!!feature && !!Modernizr) {
+			if (test) {
+				currentFeatures.push(feature);
+			}
 			if (options.addAllFeaturesAsClass) {
 				Modernizr.addTest(feature, test);
 			} else {
 				if (test) {
 					Modernizr.addTest(feature, true);
 				} else {
-					delete Modernizr[feature];
-					removeClass(docElement, feature);
+					removeFeature(feature);
 				}
 			}
 		}
@@ -154,22 +178,24 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		}
 	}
 
+	function updateOrientation() {
+		oldOrientation = Detectizr.device.orientation;
+		//wrapper for height/width check
+		if (window.innerHeight > window.innerWidth) {
+			Detectizr.device.orientation = "portrait";
+		} else {
+			Detectizr.device.orientation = "landscape";
+		}
+		addConditionalTest(Detectizr.device.orientation, true);
+		if (oldOrientation !== Detectizr.device.orientation) {
+			addConditionalTest(oldOrientation, false);
+		}
+	}
+
 	function checkOrientation() {
 		//timeout wrapper points with doResizeCode as callback
 		window.clearTimeout(resizeTimeoutId);
-		resizeTimeoutId = window.setTimeout(function() {
-			oldOrientation = Detectizr.device.orientation;
-			//wrapper for height/width check
-			if (window.innerHeight > window.innerWidth) {
-				Detectizr.device.orientation = "portrait";
-			} else {
-				Detectizr.device.orientation = "landscape";
-			}
-			addConditionalTest(Detectizr.device.orientation, true);
-			if (oldOrientation !== Detectizr.device.orientation) {
-				addConditionalTest(oldOrientation, false);
-			}
-		}, 10);
+		resizeTimeoutId = window.setTimeout(updateOrientation, 10);
 	}
 
 	function detectPlugin(substrs) {
@@ -205,7 +231,10 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 	}
 
 	function detect(opt) {
-		var i, j, device, os, browser, plugin2detect, pluginFound;
+		var i, j, device, os, browser, plugin2detect, pluginFound,
+			previousFeatures = currentFeatures;
+
+		currentFeatures = [];
 
 		// settings apply to this call only
 		options = extend({}, defaults, opt || {});
@@ -339,7 +368,7 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 						window.attachEvent("onresize", checkOrientation);
 					}
 				}
-				checkOrientation();
+				updateOrientation();
 			} else {
 				device.orientation = "landscape";
 				addConditionalTest(device.orientation, true);
@@ -431,6 +460,10 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 
 		/** Browser detection **/
 		if (options.detectBrowser) {
+			// start from a clean object so no value of an earlier detection remains
+			browser = Detectizr.browser = {
+				userAgent: browser.userAgent
+			};
 			if (!test(/opera|webtv/) && (test(/msie\s([\d\w\.]+)/) || is("trident"))) {
 				browser.engine = "trident";
 				browser.name = "ie";
@@ -514,6 +547,13 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 			if (typeof navigator.javaEnabled === "function" && navigator.javaEnabled()) {
 				browser.plugins.push("java");
 				addConditionalTest("java", true);
+			}
+		}
+
+		// remove what an earlier detection added and this one did not
+		for (i = 0, j = previousFeatures.length; i < j; i += 1) {
+			if (!contains(currentFeatures, previousFeatures[i])) {
+				removeFeature(previousFeatures[i]);
 			}
 		}
 	}
