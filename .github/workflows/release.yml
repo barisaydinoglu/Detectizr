@@ -1,0 +1,112 @@
+name: Release
+
+# How a release happens:
+# 1. Conventional commits (feat:, fix:, ...) land on master.
+# 2. release-please opens/updates a "chore(master): release x.y.z" PR that bumps
+#    package.json and CHANGELOG.md.
+# 3. The `dist` job below rebuilds dist/ on that PR branch, tests it and commits it,
+#    so dist/ only ever changes in release commits.
+# 4. Merging the release PR tags vX.Y.Z, creates the GitHub release and attaches the
+#    dist files. npm publishing runs only when the NPM_PUBLISH repository variable is "true".
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      prs_created: ${{ steps.release.outputs.prs_created }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@v4
+
+  # Pull requests opened with GITHUB_TOKEN do not trigger other workflows, so the
+  # release PR is built and tested here instead of in ci.yml.
+  dist:
+    needs: release-please
+    if: needs.release-please.outputs.prs_created == 'true' && needs.release-please.outputs.release_created != 'true'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - id: pr
+        name: Find the release PR branch
+        run: |
+          branch=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --label "autorelease: pending" \
+            --json headRefName --jq '.[0].headRefName')
+          if [ -z "$branch" ]; then echo "No open release PR"; exit 1; fi
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr.outputs.branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+      - name: Build dist with the release version
+        run: npx grunt dev
+      - name: Test source and dist
+        run: npm run test:node && npm run test:dist
+      - name: Commit dist to the release PR
+        run: |
+          if git diff --quiet -- dist; then echo "dist is up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist
+          git commit -m "build: dist for $(node -p 'require("./package.json").version')"
+          git push origin "HEAD:${{ steps.pr.outputs.branch }}"
+
+  assets:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+      - name: Attach dist files to the GitHub release
+        run: |
+          gh release upload "${{ needs.release-please.outputs.tag_name }}" \
+            dist/detectizr.js dist/detectizr.min.js dist/detectizr.min.map --clobber
+
+  npm:
+    needs: release-please
+    # Disabled until the npm package ownership is sorted out:
+    # set the repository variable NPM_PUBLISH=true and configure npm trusted publishing.
+    if: needs.release-please.outputs.release_created == 'true' && vars.NPM_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@latest
+      - run: npm ci
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+      - run: npm run test:dist
+      - run: npm publish --provenance --access public
