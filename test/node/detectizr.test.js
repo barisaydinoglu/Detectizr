@@ -439,6 +439,9 @@ QUnit.module("browser", function() {
 		["edge (chromium)", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.2903.70", "edge", "webkit", "131"],
 		["edge android", "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 EdgA/120.0.0.0", "edge", "webkit", "120"],
 		["edge ios", "Mozilla/5.0 (iPhone; CPU iPhone OS 10_3_2 like Mac OS X) AppleWebKit/603.2.4 (KHTML, like Gecko) Mobile/14F89 Safari/603.2.4 EdgiOS/41.1.35.1", "edge", "webkit", "41"],
+		["opera (chromium)", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 OPR/116.0.0.0", "opera", "webkit", "116"],
+		["opera android", "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36 OPR/92.0.0.0", "opera", "webkit", "92"],
+		["opera ios", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1 OPT/4.5.0", "opera", "webkit", "4"],
 		["chrome", "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36", "chrome", "webkit", "131"],
 		["chrome without version", "Mozilla/5.0 Chrome", "chrome", "webkit", ""],
 		["iron", "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Iron Safari/537.36", "iron", "webkit", undefined],
@@ -615,10 +618,6 @@ QUnit.module("plugins", function() {
  * the run, so the test has to be promoted to a normal QUnit.test.
  */
 QUnit.module("known bugs (todo)", function() {
-	QUnit.test.todo("Opera (OPR) is opera (#34)", function(assert) {
-		assert.strictEqual(run("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36 OPR/116.0.0.0").browser.name, "opera");
-	});
-
 	QUnit.test.todo("Samsung Internet is detected (#57)", function(assert) {
 		assert.strictEqual(run("Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36").browser.name, "samsung");
 	});
