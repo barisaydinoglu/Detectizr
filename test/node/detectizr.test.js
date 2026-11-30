@@ -444,6 +444,19 @@ QUnit.module("plugins", function() {
 		assert.deepEqual(Array.from(D.browser.plugins), [], "navigator.plugins is ignored on IE");
 	});
 
+	QUnit.test("ActiveX plugins are detected on Internet Explorer (#36)", function(assert) {
+		var IE = "Mozilla/4.0 (compatible; MSIE 9.0; Windows NT 6.1; Trident/5.0)";
+		var D = run(IE, null, { activeX: ["ShockwaveFlash.ShockwaveFlash"] });
+		assert.deepEqual(Array.from(D.browser.plugins), ["flash"], "version-independent ProgID");
+
+		D = run(IE, null, { activeX: ["ShockwaveFlash.ShockwaveFlash.1", "AgControl.AgControl"] });
+		assert.deepEqual(Array.from(D.browser.plugins).sort(), ["flash", "silverlight"], "versioned ProgID");
+
+		var w = load({ activeX: ["AcroPDF.PDF"] });
+		detectUA(w, IE);
+		assert.ok(htmlClasses(w).indexOf("adobereader") !== -1, "class added");
+	});
+
 	QUnit.test("java via navigator.javaEnabled()", function(assert) {
 		var w = load({ javaEnabled: function() {
 			return true;
@@ -497,13 +510,6 @@ QUnit.module("known bugs (todo)", function() {
 		detectUA(w, "Mozilla/5.0 (Windows NT 10.0)", { detectOS: false });
 		var D = detectUA(w, "Mozilla/5.0 (Windows NT 10.0)");
 		assert.ok(D.os && D.os.name === "windows");
-	});
-
-	QUnit.test.todo("ActiveX plugins are detected on IE", function(assert) {
-		var D = run("Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)", null, {
-			activeX: ["ShockwaveFlash.ShockwaveFlash.1"]
-		});
-		assert.deepEqual(Array.from(D.browser.plugins), ["flash"]);
 	});
 
 	QUnit.test.todo("a plugin whose text contains 'undefined' is still detected", function(assert) {
