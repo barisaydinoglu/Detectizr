@@ -84,6 +84,35 @@ QUnit.module("device type", function() {
 		});
 	});
 
+	QUnit.test("iPadOS 13+ with a Mac user agent is an iPad (#24)", function(assert) {
+		var UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15";
+		var w = load({ maxTouchPoints: 5 });
+		var D = detectUA(w, UA);
+		assert.strictEqual(D.device.type, "tablet");
+		assert.strictEqual(D.device.model, "ipad");
+		assert.strictEqual(D.os.name, "ios");
+		assert.strictEqual(D.os.version, "17.1", "iPadOS version from Safari's version");
+		assert.strictEqual(D.browser.name, "safari");
+		["tablet", "ipad", "ios", "ios17", "ios17_1"].forEach(function(cls) {
+			assert.ok(htmlClasses(w).indexOf(cls) !== -1, cls);
+		});
+
+		D = run("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Safari/605.1.15", null, { maxTouchPoints: 5 });
+		assert.strictEqual(D.os.version, "", "no Version/ token");
+
+		D = run(UA, null, { maxTouchPoints: 0 });
+		assert.strictEqual(D.device.type, "desktop", "a Mac has no touch points");
+		assert.strictEqual(D.device.model, "mac");
+	});
+
+	QUnit.test("iPad with Chrome on iOS 7.1, as reported in #24", function(assert) {
+		var D = run("Mozilla/5.0 (iPad; CPU OS 7_1 like Mac OS X) AppleWebKit/537.51.1 (KHTML, like Gecko) CriOS/33.0.1750.21 Mobile/11D167 Safari/9537.53 (B04270E9-B13E-4776-8A73-7209A1256F2F)");
+		assert.strictEqual(D.device.type, "tablet");
+		assert.strictEqual(D.os.version, "7.1");
+		assert.strictEqual(D.browser.name, "chrome");
+		assert.strictEqual(D.browser.major, "33");
+	});
+
 	QUnit.test("adds the device type and model as classes and removes the others", function(assert) {
 		var w = load({ className: "no-js tv tablet" });
 		detectUA(w, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) Mobile Safari");
@@ -628,9 +657,4 @@ QUnit.module("plugins", function() {
  * the run, so the test has to be promoted to a normal QUnit.test.
  */
 QUnit.module("known bugs (todo)", function() {
-	QUnit.test.todo("iPadOS 13+ (desktop-class UA) is a tablet (#24)", function(assert) {
-		var D = run("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.1 Safari/605.1.15");
-		assert.strictEqual(D.device.type, "tablet");
-	});
-
 });
