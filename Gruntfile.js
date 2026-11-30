@@ -43,21 +43,12 @@ module.exports = function(grunt) {
 					destPrefix: "external"
 				},
 				files: {
-					"qunit/qunit.js": "qunitjs/qunit/qunit.js",
-					"qunit/qunit.css": "qunitjs/qunit/qunit.css",
-					"qunit/LICENSE.txt": "qunitjs/LICENSE.txt",
+					"qunit/qunit.js": "qunit/qunit/qunit.js",
+					"qunit/qunit.css": "qunit/qunit/qunit.css",
+					"qunit/LICENSE.txt": "qunit/LICENSE.txt",
 
 					"requirejs/require.js": "requirejs/require.js"
 				}
-			}
-		},
-		jscs: {
-			src: "src/**/*.js",
-			gruntfile: "Gruntfile.js",
-			tasks: "build/tasks/*.js",
-			tests: "test/tests.js",
-			options: {
-				config: ".jscs.json"
 			}
 		},
 		jshint: {
@@ -77,12 +68,6 @@ module.exports = function(grunt) {
 		jsonlint: {
 			pkg: {
 				src: ["package.json"]
-			},
-			jscs: {
-				src: [".jscs.json"]
-			},
-			bower: {
-				src: ["bower.json"]
 			}
 		},
 		qunit: {
@@ -98,29 +83,22 @@ module.exports = function(grunt) {
 					"dist/detectizr.min.js": ["dist/detectizr.js"]
 				},
 				options: {
-					preserveComments: false,
+					output: {
+						comments: false,
+						"ascii_only": true
+					},
 					sourceMap: true,
 					sourceMapName: "dist/detectizr.min.map",
 					report: "min",
-					beautify: {
-						"ascii_only": true
-					},
-					banner: "/*! <%= pkg.title %> v<%= pkg.version %> | (c) 2012 <%= pkg.author.name %> | Licensed <%= _.pluck(pkg.licenses, 'type').join(', ') %> */",
+					banner: "/*! <%= pkg.title %> v<%= pkg.version %> | (c) 2012 <%= pkg.author.name %> | Licensed <%= pkg.license %> */",
 					compress: {
+						// keep the output ES5: uglify-js 3.x turns functions into arrows by default
+						arrows: false,
 						"hoist_funs": false,
 						loops: false,
 						unused: false
 					}
 				}
-			}
-		},
-		"release-it": {
-			options: {
-				pkgFiles: ["package.json"],
-				commitMessage: "Release %s",
-				tagName: "%s",
-				tagAnnotation: "Release %s",
-				buildCommand: false
 			}
 		}
 	});
@@ -131,9 +109,9 @@ module.exports = function(grunt) {
 	// Integrate Detectizr specific tasks
 	grunt.loadTasks("build/tasks");
 
-	grunt.registerTask("lint", ["jsonlint", "jshint", "jscs"]);
+	grunt.registerTask("lint", ["jsonlint", "jshint"]);
 
-	grunt.registerTask("test", ["lint", "qunit"]);
+	grunt.registerTask("test", ["lint", "npmcopy", "qunit"]);
 
 	// Short list as a high frequency watch task
 	grunt.registerTask("dev", ["build:*:*", "lint", "uglify", "dist:*"]);
