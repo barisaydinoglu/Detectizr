@@ -324,6 +324,13 @@ QUnit.module("operating system", function() {
 		assert.ok(htmlClasses(w).indexOf("32bit") !== -1);
 	});
 
+	QUnit.test("settings do not leak into the next detect() call", function(assert) {
+		var w = load();
+		detectUA(w, "Mozilla/5.0 (Windows NT 10.0)", { detectOS: false });
+		var D = detectUA(w, "Mozilla/5.0 (Windows NT 10.0)");
+		assert.ok(D.os && D.os.name === "windows");
+	});
+
 	QUnit.test("detectOS:false", function(assert) {
 		var w = load();
 		var before = w.Detectizr.os;
@@ -520,14 +527,6 @@ QUnit.module("plugins", function() {
  * the run, so the test has to be promoted to a normal QUnit.test.
  */
 QUnit.module("known bugs (todo)", function() {
-	QUnit.test.todo("settings do not leak into the next detect() call", function(assert) {
-		var w = load();
-		detectUA(w, "Mozilla/5.0 (Windows NT 10.0)", { detectOS: false });
-		var D = detectUA(w, "Mozilla/5.0 (Windows NT 10.0)");
-		assert.ok(D.os && D.os.name === "windows");
-	});
-
-
 	QUnit.test.todo("Chromium Edge is edge (#58)", function(assert) {
 		assert.strictEqual(run("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0").browser.name, "edge");
 	});
