@@ -207,6 +207,16 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 
 		options = extend({}, options, opt || {});
 
+		// Screen and OS detection read the device, plugin detection writes to the
+		// browser: keep both defined even when their own detection is disabled.
+		device = Detectizr.device || {
+			type: "",
+			model: "",
+			orientation: ""
+		};
+		Detectizr.device = device;
+		browser = Detectizr.browser;
+
 		/** Device detection **/
 		if (options.detectDevice) {
 			Detectizr.device = {
@@ -412,7 +422,6 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 
 		/** Browser detection **/
 		if (options.detectBrowser) {
-			browser = Detectizr.browser;
 			if (!test(/opera|webtv/) && (test(/msie\s([\d\w\.]+)/) || is("trident"))) {
 				browser.engine = "trident";
 				browser.name = "ie";

@@ -96,6 +96,19 @@ QUnit.module("device type", function() {
 		assert.strictEqual(w.Modernizr.tablet, undefined, "false tests are deleted from Modernizr");
 	});
 
+	QUnit.test("detectDevice:false does not crash", function(assert) {
+		var w = load();
+		var error = null;
+		try {
+			detectUA(w, "Mozilla/5.0 (Windows NT 10.0)", { detectDevice: false });
+		} catch (e) {
+			error = e;
+		}
+		assert.strictEqual(error, null);
+		assert.strictEqual(w.Detectizr.os.name, "windows", "the os is still detected");
+		assert.strictEqual(w.Detectizr.browser.userAgent, "mozilla/5.0 (windows nt 10.0)");
+	});
+
 	QUnit.test("detectDeviceModel:false skips the model class", function(assert) {
 		var w = load();
 		detectUA(w, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) Mobile Safari", { detectDeviceModel: false });
@@ -482,6 +495,20 @@ QUnit.module("plugins", function() {
 		assert.deepEqual(run(UA, null, { javaEnabled: true }).browser.plugins.length, 0, "not a function");
 	});
 
+	QUnit.test("detectBrowser:false with detectPlugins does not crash", function(assert) {
+		var w = load();
+		var error = null;
+		try {
+			w.Detectizr.browser = { userAgent: "mozilla/5.0 (windows nt 10.0)" };
+			w.Detectizr.detect({ detectBrowser: false });
+		} catch (e) {
+			error = e;
+		}
+		assert.strictEqual(error, null);
+		assert.strictEqual(w.Detectizr.browser.plugins.length, 0, "plugins are still detected");
+		assert.strictEqual(w.Detectizr.os.name, "windows");
+	});
+
 	QUnit.test("detectPlugins:false", function(assert) {
 		assert.strictEqual(run(UA, { detectPlugins: false }).browser.plugins, undefined);
 	});
@@ -493,29 +520,6 @@ QUnit.module("plugins", function() {
  * the run, so the test has to be promoted to a normal QUnit.test.
  */
 QUnit.module("known bugs (todo)", function() {
-	QUnit.test.todo("detectDevice:false does not crash", function(assert) {
-		var w = load();
-		var error = null;
-		try {
-			detectUA(w, "Mozilla/5.0 (Windows NT 10.0)", { detectDevice: false });
-		} catch (e) {
-			error = e;
-		}
-		assert.strictEqual(error, null);
-	});
-
-	QUnit.test.todo("detectBrowser:false with detectPlugins does not crash", function(assert) {
-		var w = load();
-		var error = null;
-		try {
-			w.Detectizr.browser = { userAgent: "mozilla/5.0 (windows nt 10.0)" };
-			w.Detectizr.detect({ detectBrowser: false });
-		} catch (e) {
-			error = e;
-		}
-		assert.strictEqual(error, null);
-	});
-
 	QUnit.test.todo("settings do not leak into the next detect() call", function(assert) {
 		var w = load();
 		detectUA(w, "Mozilla/5.0 (Windows NT 10.0)", { detectOS: false });
