@@ -1,21 +1,12 @@
 module.exports = function(grunt) {
 	"use strict";
 
+	// Optional JSON file: missing is fine, invalid JSON fails the build
 	function readOptionalJSON(filepath) {
-		var data = {};
-		try {
-			data = JSON.parse(stripJSONComments(fs.readFileSync(filepath, {
-				encoding: "utf8"
-			})));
-		} catch (e) {
-		}
-		return data;
+		return grunt.file.exists(filepath) ? grunt.file.readJSON(filepath) : {};
 	}
 
-	var fs = require("fs"),
-		stripJSONComments = require("strip-json-comments"),
-		gzip = require("gzip-js"),
-		srcHintOptions = readOptionalJSON("src/.jshintrc");
+	var gzip = require("gzip-js");
 
 	grunt.initConfig({
 		dst: readOptionalJSON("dist/.destination.json"),
@@ -48,7 +39,10 @@ module.exports = function(grunt) {
 			},
 			dist: {
 				src: "dist/detectizr.js",
-				options: srcHintOptions
+				options: {
+					// the linter reads .jshintrc itself, comments included
+					jshintrc: "src/.jshintrc"
+				}
 			}
 		},
 		jsonlint: {
