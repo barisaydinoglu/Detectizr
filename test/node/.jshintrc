@@ -1,0 +1,12 @@
+{
+	"curly": true,
+	"eqeqeq": true,
+	"quotmark": "double",
+	"undef": true,
+	"unused": true,
+	"esversion": 8,
+	"node": true,
+	"globals": {
+		"QUnit": false
+	}
+}
