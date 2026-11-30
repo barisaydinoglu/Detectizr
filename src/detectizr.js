@@ -54,7 +54,8 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		rclass = /[\t\r\n]/g,
 		docElement = document.documentElement,
 		resizeTimeoutId,
-		oldOrientation;
+		oldOrientation,
+		listeningToResize = false;
 
 	// Create Global "extend" method, so Detectizr does not need jQuery.extend
 	function extend(obj, extObj) {
@@ -329,9 +330,15 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 				}
 			}
 			if (device.type === deviceTypes[1] || device.type === deviceTypes[2]) {
-				window.onresize = function(event) {
-					checkOrientation(event);
-				};
+				// listen once, without replacing the page's own window.onresize
+				if (!listeningToResize) {
+					listeningToResize = true;
+					if (window.addEventListener) {
+						window.addEventListener("resize", checkOrientation, false);
+					} else if (window.attachEvent) {
+						window.attachEvent("onresize", checkOrientation);
+					}
+				}
 				checkOrientation();
 			} else {
 				device.orientation = "landscape";
