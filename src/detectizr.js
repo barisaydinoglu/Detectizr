@@ -272,7 +272,7 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 				// Check if user agent is a smart tv
 				device.type = deviceTypes[0];
 				device.model = "smartTv";
-			} else if (test(/xbox|playstation.3|wii/)) {
+			} else if (test(/xbox|playstation(?!\svita)|nintendo\sswitch|wii/)) {
 				// Check if user agent is a game console
 				device.type = deviceTypes[0];
 				device.model = "gameConsole";
@@ -287,7 +287,7 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 				// Check if user agent is a Tablet
 				device.type = deviceTypes[1];
 				device.model = String(exec(/playbook/) || "");
-			} else if (test(/kindle|silk|\bkf[a-z]{2,4}\b/)) {
+			} else if (test(/kindle|silk|\bkf[a-z]{2,4}\b/) && !test(/playstation/)) {
 				// Check if user agent is a Kindle or a Fire tablet: Silk browser or a KF... model code
 				device.type = deviceTypes[1];
 				device.model = "kindle";
