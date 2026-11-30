@@ -3,6 +3,7 @@ module.exports = function(grunt) {
 	"use strict";
 
 	var fs = require("fs"),
+		acorn = require("acorn"),
 		distpaths = [
 			"dist/detectizr.js",
 			"dist/detectizr.min.map",
@@ -31,6 +32,18 @@ module.exports = function(grunt) {
 		distpaths.forEach(function(filename) {
 			var i, c,
 				text = fs.readFileSync(filename, "utf8");
+
+			// Ensure the output is still plain ES5, so older browsers can load it
+			if (/\.js$/.test(filename)) {
+				try {
+					acorn.parse(text, {
+						ecmaVersion: 5
+					});
+				} catch (e) {
+					grunt.log.writeln(filename + ": not valid ES5 - " + e.message);
+					nonascii = true;
+				}
+			}
 
 			// Ensure files use only \n for line endings, not \r\n
 			if (/\x0d\x0a/.test(text)) {

@@ -1,0 +1,544 @@
+/* eslint-env node */
+"use strict";
+
+var env = require("./env");
+var load = env.load;
+var detectUA = env.detectUA;
+var htmlClasses = env.htmlClasses;
+
+/**
+ * Runs detection for a user agent in a fresh window and returns Detectizr.
+ */
+function run(ua, settings, opts) {
+	return detectUA(load(opts), ua, settings);
+}
+
+QUnit.module("initialisation", function() {
+	QUnit.test("reads navigator.userAgent and lowercases it", function(assert) {
+		var w = load({
+			ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 Mobile Safari/604.1"
+		});
+		assert.strictEqual(w.Detectizr.browser.userAgent.indexOf("iphone") !== -1, true);
+		assert.strictEqual(w.Detectizr.device.model, "iphone");
+	});
+
+	QUnit.test("falls back to navigator.vendor, then window.opera, then empty string", function(assert) {
+		assert.strictEqual(load({ ua: "", vendor: "Apple Computer, Inc." }).Detectizr.browser.userAgent, "apple computer, inc.");
+		assert.strictEqual(load({ ua: "", vendor: "", opera: "Opera-Fallback" }).Detectizr.browser.userAgent, "opera-fallback");
+		assert.strictEqual(load({ ua: "", vendor: "" }).Detectizr.browser.userAgent, "");
+	});
+
+	QUnit.test("exposes detect() and init() and returns the global", function(assert) {
+		var w = load();
+		assert.strictEqual(typeof w.Detectizr.detect, "function");
+		assert.strictEqual(typeof w.Detectizr.init, "function");
+		w.Detectizr.init();
+		assert.ok(w.Detectizr.device, "init re-runs detection");
+	});
+
+	QUnit.test("ignores inherited properties in settings", function(assert) {
+		var w = load();
+		var settings = Object.create({ detectOS: false });
+		settings.detectPlugins = true;
+		detectUA(w, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0 Safari/537.36", settings);
+		assert.strictEqual(w.Detectizr.os.name, "windows", "inherited detectOS:false was not applied");
+	});
+});
+
+QUnit.module("device type", function() {
+	var cases = [
+		["smart tv", "Mozilla/5.0 (SMART-TV; X11; Linux i686) AppleWebKit/534.7 Safari/534.7", "tv", "smartTv"],
+		["game console", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; Xbox; Xbox One) Edge/44.18363.8131", "tv", "gameConsole"],
+		["ipad", "Mozilla/5.0 (iPad; CPU OS 9_3 like Mac OS X) AppleWebKit/601.1 Mobile/13E234 Safari/601.1", "tablet", "ipad"],
+		["generic tablet", "Mozilla/5.0 (Tablet; rv:26.0) Gecko/26.0 Firefox/26.0", "tablet", ""],
+		["blackberry playbook", "Mozilla/5.0 (PlayBook; U; RIM Tablet OS 2.1.0; en-US) AppleWebKit/536.2 Version/7.2.1.0 Safari/536.2", "tablet", "playbook"],
+		["tablet + rx-34 is not a tablet", "Mozilla/5.0 (tablet rx-34) Something", "mobile", ""],
+		["folio", "Mozilla/5.0 (Linux; U; Android 2.2; Toshiba Folio 100) AppleWebKit/533.1", "tablet", ""],
+		["android tablet", "Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 Chrome/131.0 Safari/537.36", "tablet", "android"],
+		["kindle", "Mozilla/5.0 (Linux; U; en-US) AppleWebKit/528.5+ (KHTML, like Gecko) Version/4.0 Kindle/3.0", "tablet", "kindle"],
+		["kindle fire silk", "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_6_3; en-us; Silk/1.0) AppleWebKit/533.16 Safari/533.16", "tablet", "kindle"],
+		["pre android 3 tablet", "Mozilla/5.0 (Linux; U; Android 2.2; GT-P1000 Build/FROYO) AppleWebKit/533.1 Mobile Safari/533.1", "tablet", "android"],
+		["mb511 rutem", "Mozilla/5.0 (Linux; U; Android 2.1; MB511 RUTEM) AppleWebKit/530.17 Mobile Safari", "tablet", "android"],
+		["bb10", "Mozilla/5.0 (BB10; Touch) AppleWebKit/537.10+ (KHTML, like Gecko) Version/10.0.9.2372 Mobile Safari/537.10+", "mobile", "blackberry"],
+		["iphone", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1", "mobile", "iphone"],
+		["unique mobile ua", "Mozilla/5.0 (Series40; Nokia) Profile/MIDP-2.1 Gecko/20100401 S40OviBrowser/2.0 Mobi", "mobile", ""],
+		["odd opera ua", "Opera/9.5 (Windows NT 5.1; U; HTC Touch)", "mobile", ""],
+		["windows desktop", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36", "desktop", ""],
+		["windows 9x", "Mozilla/4.0 (compatible; MSIE 5.0; Win98)", "desktop", ""],
+		["chrome '(windows 8)'", "Mozilla/5.0 (Windows 8) AppleWebKit/537.36 Chrome/30.0", "desktop", ""],
+		["windows phone keyword is not desktop", "Mozilla/5.0 (compatible; Windows NT 6.2; Phone)", "mobile", ""],
+		["mac desktop", "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_1) AppleWebKit/605.1.15 Version/17.1 Safari/605.1.15", "desktop", "mac"],
+		["powerpc desktop", "Mozilla/5.0 (PowerPC) AppleWebKit/125.2", "desktop", "mac"],
+		["linux desktop", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36", "desktop", ""],
+		["solaris desktop", "Mozilla/5.0 (X11; SunOS i86pc; rv:45.0) Gecko/20100101", "desktop", ""],
+		["chromebook", "Mozilla/5.0 (CrOS x86_64 14541.0.0) AppleWebKit/537.36 Chrome/120.0 Safari/537.36", "desktop", ""],
+		["crawler", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "desktop", "crawler"],
+		["mobile crawler is not desktop", "Googlebot Mobile", "mobile", ""],
+		["unknown falls back to mobile", "SomethingCompletelyUnknown/1.0", "mobile", ""]
+	];
+	cases.forEach(function(c) {
+		QUnit.test(c[0], function(assert) {
+			var D = run(c[1]);
+			assert.strictEqual(D.device.type, c[2], "type");
+			assert.strictEqual(D.device.model, c[3], "model");
+		});
+	});
+
+	QUnit.test("adds the device type and model as classes and removes the others", function(assert) {
+		var w = load({ className: "no-js tv tablet" });
+		detectUA(w, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) Mobile Safari");
+		var classes = htmlClasses(w);
+		assert.ok(classes.indexOf("mobile") !== -1, "mobile");
+		assert.ok(classes.indexOf("iphone") !== -1, "iphone");
+		assert.ok(classes.indexOf("tv") === -1, "stale tv class removed");
+		assert.ok(classes.indexOf("tablet") === -1, "stale tablet class removed");
+		assert.ok(classes.indexOf("no-js") !== -1, "unrelated classes kept");
+		assert.strictEqual(w.Modernizr.tablet, undefined, "false tests are deleted from Modernizr");
+	});
+
+	QUnit.test("detectDeviceModel:false skips the model class", function(assert) {
+		var w = load();
+		detectUA(w, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) Mobile Safari", { detectDeviceModel: false });
+		assert.ok(htmlClasses(w).indexOf("iphone") === -1);
+		assert.strictEqual(w.Detectizr.device.model, "iphone", "model is still detected");
+	});
+
+	QUnit.test("addAllFeaturesAsClass:true hands every test to Modernizr", function(assert) {
+		var w = load();
+		detectUA(w, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0 Safari/537.36", { addAllFeaturesAsClass: true });
+		assert.strictEqual(w.Modernizr.tv, false);
+		assert.strictEqual(w.Modernizr.desktop, true);
+		assert.ok(htmlClasses(w).indexOf("no-mobile") !== -1);
+	});
+
+	QUnit.test("works without Modernizr", function(assert) {
+		var w = load({ modernizr: false });
+		var D = detectUA(w, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0 Safari/537.36");
+		assert.strictEqual(D.device.type, "desktop");
+		assert.strictEqual(htmlClasses(w).length, 0);
+	});
+
+	QUnit.test("works when <html> has no class attribute", function(assert) {
+		var w = load();
+		w.document.documentElement.removeAttribute("class");
+		w.Modernizr.addTest = function() {};
+		detectUA(w, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0 Safari/537.36");
+		assert.strictEqual(w.document.documentElement.className, "");
+	});
+});
+
+QUnit.module("screen", function() {
+	var MOBILE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) Mobile Safari";
+	var DESKTOP = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0 Safari/537.36";
+
+	[
+		["240px", "veryVerySmall"],
+		["320px", "verySmall"],
+		["480px", "small"]
+	].forEach(function(c) {
+		QUnit.test("max-width " + c[0] + " is " + c[1], function(assert) {
+			var w = load({ modernizr: { mq: ["max-width: " + c[0]] } });
+			detectUA(w, DESKTOP);
+			assert.strictEqual(w.Detectizr.device.screen.size, c[1]);
+			assert.ok(htmlClasses(w).indexOf(c[1] + "Screen") !== -1);
+		});
+	});
+
+	QUnit.test("large screen has no size", function(assert) {
+		var w = load({ modernizr: { mq: [] } });
+		detectUA(w, DESKTOP);
+		assert.strictEqual(w.Detectizr.device.screen.size, undefined);
+	});
+
+	QUnit.test("high resolution on mobile/tablet only", function(assert) {
+		var w = load({ modernizr: { mq: ["min-resolution: 1.3dppx"] } });
+		detectUA(w, MOBILE);
+		assert.strictEqual(w.Detectizr.device.screen.resolution, "high");
+		assert.ok(htmlClasses(w).indexOf("highresolution") !== -1);
+
+		w = load({ modernizr: { mq: ["min-resolution: 1.3dppx"] } });
+		detectUA(w, "Mozilla/5.0 (iPad; CPU OS 9_3 like Mac OS X) Mobile");
+		assert.strictEqual(w.Detectizr.device.screen.resolution, "high", "tablet");
+
+		w = load({ modernizr: { mq: ["min-resolution: 1.3dppx"] } });
+		detectUA(w, DESKTOP);
+		assert.strictEqual(w.Detectizr.device.screen.resolution, undefined, "desktop is never flagged");
+	});
+
+	QUnit.test("normal resolution mobile", function(assert) {
+		var w = load({ modernizr: { mq: [] } });
+		detectUA(w, MOBILE);
+		assert.strictEqual(w.Detectizr.device.screen.resolution, undefined);
+	});
+
+	QUnit.test("skips media queries without Modernizr.mq or Modernizr", function(assert) {
+		assert.deepEqual(Object.keys(run(DESKTOP).device.screen), [], "Modernizr without mq");
+		assert.deepEqual(Object.keys(run(DESKTOP, null, { modernizr: false }).device.screen), [], "no Modernizr");
+	});
+
+	QUnit.test("desktop is always landscape", function(assert) {
+		var w = load({ width: 500, height: 1000 });
+		detectUA(w, DESKTOP);
+		assert.strictEqual(w.Detectizr.device.orientation, "landscape");
+		assert.ok(htmlClasses(w).indexOf("landscape") !== -1);
+	});
+
+	QUnit.test("mobile orientation follows the viewport and updates on resize", async function(assert) {
+		var w = load({ width: 400, height: 800 });
+		detectUA(w, MOBILE);
+		await env.wait(w, 30);
+		assert.strictEqual(w.Detectizr.device.orientation, "portrait");
+		assert.ok(htmlClasses(w).indexOf("portrait") !== -1);
+
+		Object.defineProperty(w, "innerWidth", { value: 800, configurable: true });
+		Object.defineProperty(w, "innerHeight", { value: 400, configurable: true });
+		w.onresize({});
+		await env.wait(w, 30);
+		assert.strictEqual(w.Detectizr.device.orientation, "landscape");
+		assert.ok(htmlClasses(w).indexOf("landscape") !== -1, "new class added");
+		assert.ok(htmlClasses(w).indexOf("portrait") === -1, "old class removed");
+
+		w.onresize({});
+		await env.wait(w, 30);
+		assert.strictEqual(w.Detectizr.device.orientation, "landscape", "unchanged orientation");
+	});
+
+	QUnit.test("detectScreen:false skips screen and orientation", function(assert) {
+		var D = run(DESKTOP, { detectScreen: false });
+		assert.strictEqual(D.device.screen, undefined);
+		assert.strictEqual(D.device.orientation, "");
+	});
+});
+
+QUnit.module("operating system", function() {
+	var cases = [
+		["ios with version", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1_2 like Mac OS X) Mobile", "ios", "17.1.2", "17", "1", "2"],
+		["ipod", "Mozilla/5.0 (iPod touch; CPU iPhone OS 12_5 like Mac OS X) Mobile", "ios", "12.5", "12", "5", "0"],
+		["ipad without version", "Mozilla/5.0 (iPad) Mobile", "ios", "", "", "0"],
+		["android with version", "Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari", "android", "14", "14", "0"],
+		["android without version", "Mozilla/5.0 (Linux; Android) Mobile Safari", "android", "", "", "0"],
+		["blackberry with version", "BlackBerry9700/5.0.0.351 Profile/MIDP-2.1 Version/5.0.0.351", "blackberry", "5.0.0.351", "5", "0", "0.351"],
+		["blackberry without version", "BlackBerry8520/4.6.1.314", "blackberry", "", "", "0"],
+		["playbook with version", "Mozilla/5.0 (PlayBook; U; RIM Tablet OS 2.1.0; en-US) Version/7.2.1.0 Safari", "blackberry", "2.1.0", "2", "1", "0"],
+		["playbook without version", "Mozilla/5.0 (PlayBook; U; RIM Tablet OS) Safari", "blackberry", "", "", "0"],
+		["windows 10", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "windows", "10", "10", "0"],
+		["windows 8.1", "Mozilla/5.0 (Windows NT 6.3; WOW64)", "windows", "8.1", "8", "1", "0"],
+		["windows 8", "Mozilla/5.0 (Windows NT 6.2)", "windows", "8", "8", "0"],
+		["windows 8 (chrome)", "Mozilla/5.0 (Windows 8) Chrome/30.0", "windows", "8", "8", "0"],
+		["windows 7", "Mozilla/5.0 (Windows NT 6.1)", "windows", "7", "7", "0"],
+		["windows vista", "Mozilla/5.0 (Windows NT 6.0)", "windows", "vista", "vista", "0"],
+		["windows xp (nt 5.1)", "Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1)", "windows", "xp", "xp", "0"],
+		["windows xp (nt 5.2)", "Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.2)", "windows", "xp", "xp", "0"],
+		["windows xp (literal)", "Mozilla/4.0 (compatible; Windows XP)", "windows", "xp", "xp", "0"],
+		["windows 2000 (nt 5.0)", "Mozilla/4.0 (compatible; MSIE 5.0; Windows NT 5.0)", "windows", "2k", "2k", "0"],
+		["windows 2000 (literal)", "Mozilla/4.0 (compatible; Windows 2000)", "windows", "2k", "2k", "0"],
+		["windows nt (winnt)", "Mozilla/4.0 (compatible; MSIE 4.0; WinNT)", "windows", "nt", "nt", "0"],
+		["windows nt (literal)", "Mozilla/4.0 (compatible; Windows NT)", "windows", "nt", "nt", "0"],
+		["windows 98 (win98)", "Mozilla/4.0 (compatible; MSIE 5.0; Win98)", "windows", "98", "98", "0"],
+		["windows 98 (literal)", "Mozilla/4.0 (compatible; Windows 98)", "windows", "98", "98", "0"],
+		["windows 95 (win95)", "Mozilla/4.0 (compatible; MSIE 4.0; Win95)", "windows", "95", "95", "0"],
+		["windows 95 (literal)", "Mozilla/4.0 (compatible; Windows 95)", "windows", "95", "95", "0"],
+		["windows unknown version", "Mozilla/4.0 (compatible; Windows CE)", "windows", undefined],
+		["windows 16bit", "Mozilla/2.0 (compatible; 16bit)", "windows", undefined],
+		["mac 68k", "Mozilla/3.0 (Macintosh; 68K)", "mac os", "68k", "68k", "0"],
+		["mac 68000", "Mozilla/3.0 (Mac; 68000)", "mac os", "68k", "68k", "0"],
+		["mac ppc", "Mozilla/5.0 (Macintosh; U; PPC Mac OS X)", "mac os", "ppc", "ppc", "0"],
+		["mac powerpc", "Mozilla/4.0 (Macintosh; PowerPC)", "mac os", "ppc", "ppc", "0"],
+		["mac os x with version", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", "mac os", "10.15.7", "10", "15", "7"],
+		["mac os x without version", "Mozilla/5.0 (Macintosh; Intel Mac OS X)", "mac os", "os x", "os x", "0"],
+		["mac without version info", "Mozilla/5.0 (Macintosh)", "mac os", undefined],
+		["webtv", "Mozilla/4.0 WebTV/2.6 (compatible; MSIE 4.0)", "webtv", undefined],
+		["linux (x11)", "Mozilla/5.0 (X11; U; Linux i686)", "linux", undefined],
+		["linux (inux)", "Mozilla/5.0 (Linux) Mobile", "linux", undefined],
+		["sunos", "Mozilla/5.0 (SunOS 5.8 sun4u)", "sun", undefined],
+		["irix", "Mozilla/4.7 (IRIX 6.5 IP32)", "irix", undefined],
+		["freebsd", "Mozilla/5.0 (FreeBSD amd64)", "freebsd", undefined],
+		["other bsd", "Mozilla/5.0 (OpenBSD amd64)", "bsd", undefined],
+		["unknown", "SomethingCompletelyUnknown/1.0", undefined, undefined]
+	];
+	cases.forEach(function(c) {
+		QUnit.test(c[0], function(assert) {
+			var w = load();
+			var D = detectUA(w, c[1]);
+			assert.strictEqual(D.os.name, c[2], "name");
+			assert.strictEqual(D.os.version, c[3], "version");
+			if (c.length > 4) {
+				assert.strictEqual(D.os.major, c[4], "major");
+				assert.strictEqual(D.os.minor, c[5], "minor");
+				assert.strictEqual(D.os.patch, c[6], "patch");
+			}
+		});
+	});
+
+	QUnit.test("adds os name and version classes", function(assert) {
+		var w = load();
+		detectUA(w, "Mozilla/5.0 (Windows NT 6.3; WOW64)");
+		var classes = htmlClasses(w);
+		["windows", "windows8", "windows8_1"].forEach(function(cls) {
+			assert.ok(classes.indexOf(cls) !== -1, cls);
+		});
+	});
+
+	QUnit.test("trailing dot: empty minor adds no minor class", function(assert) {
+		var w = load();
+		var D = detectUA(w, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_)");
+		assert.strictEqual(D.os.major, "10");
+		assert.strictEqual(D.os.minor, "");
+		var classes = htmlClasses(w);
+		assert.ok(classes.indexOf("macOs10") !== -1, "major class");
+		assert.strictEqual(classes.filter(function(c) {
+			return c.indexOf("macOs10_") === 0;
+		}).length, 0, "no minor class");
+	});
+
+	QUnit.test("a non-mobile device model does not decide the os", function(assert) {
+		var D = run("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)");
+		assert.strictEqual(D.device.model, "mac");
+		assert.strictEqual(D.os.name, "mac os");
+	});
+
+	QUnit.test("address register size", function(assert) {
+		["Win64; x64", "WOW64", "Linux x86_64", "Linux amd64", "x86 build"].forEach(function(token) {
+			assert.strictEqual(run("Mozilla/5.0 (Windows NT 10.0; " + token + ")").os.addressRegisterSize, "64bit", token);
+		});
+		var w = load();
+		detectUA(w, "Mozilla/5.0 (Windows NT 10.0)");
+		assert.strictEqual(w.Detectizr.os.addressRegisterSize, "32bit");
+		assert.ok(htmlClasses(w).indexOf("32bit") !== -1);
+	});
+
+	QUnit.test("detectOS:false", function(assert) {
+		var w = load();
+		var before = w.Detectizr.os;
+		detectUA(w, "Mozilla/5.0 (Windows NT 10.0)", { detectOS: false });
+		assert.strictEqual(w.Detectizr.os, before, "os is not recomputed");
+	});
+});
+
+QUnit.module("browser", function() {
+	var cases = [
+		["ie 11", "Mozilla/5.0 (Windows NT 6.3; Trident/7.0; rv:11.0) like Gecko", "ie", "trident", "11"],
+		["ie 10", "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; Trident/6.0)", "ie", "trident", "10"],
+		["ie 8", "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1; Trident/4.0)", "ie", "trident", "8"],
+		["ie 6", "Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1)", "ie", "trident", "6"],
+		["opera masquerading as ie", "Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1) Opera 7.54", "opera", "presto", "7"],
+		["firefox", "Mozilla/5.0 (Windows NT 10.0; rv:132.0) Gecko/20100101 Firefox/132.0", "firefox", "gecko", "132"],
+		["firefox without version", "Mozilla/5.0 Firefox", "firefox", "gecko", ""],
+		["other gecko", "Mozilla/5.0 (X11; Linux) Gecko/20100101 SeaMonkey", undefined, "gecko", undefined],
+		["opera with version/", "Opera/9.80 (Windows NT 6.1) Presto/2.12.388 Version/12.16", "opera", "presto", "12"],
+		["opera with opera/", "Opera/9.64 (Windows NT 6.1; U)", "opera", "presto", "9"],
+		["opera without version", "Opera", "opera", "presto", ""],
+		["konqueror", "Mozilla/5.0 (compatible; Konqueror/4.5; Linux) KHTML/4.5.4", "konqueror", undefined, undefined],
+		["edge (legacy)", "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/42.0 Safari/537.36 Edge/12.10240", "edge", "webkit", "12"],
+		["edge without version", "Mozilla/5.0 Edge", "edge", "webkit", ""],
+		["chrome", "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36", "chrome", "webkit", "131"],
+		["chrome without version", "Mozilla/5.0 Chrome", "chrome", "webkit", ""],
+		["iron", "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Iron Safari/537.36", "iron", "webkit", undefined],
+		["chrome ios", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 CriOS/120.0.6099.119 Mobile/15E148 Safari/604.1", "chrome", "webkit", "120"],
+		["chrome ios without version", "Mozilla/5.0 (iPhone) CriOS", "chrome", "webkit", ""],
+		["firefox ios", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 FxiOS/120.0 Mobile/15E148 Safari/605.1.15", "firefox", "webkit", "120"],
+		["firefox ios without version", "Mozilla/5.0 (iPhone) FxiOS", "firefox", "webkit", ""],
+		["safari", "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_1) AppleWebKit/605.1.15 Version/17.1 Safari/605.1.15", "safari", "webkit", "17"],
+		["webkit without version", "Mozilla/5.0 (X11) AppleWebKit/537.36", "safari", "webkit", ""],
+		["plain mozilla", "Mozilla/5.0 (compatible; Googlebot/2.1)", undefined, "gecko", undefined],
+		["unknown", "SomethingCompletelyUnknown/1.0", undefined, undefined, undefined]
+	];
+	cases.forEach(function(c) {
+		QUnit.test(c[0], function(assert) {
+			var D = run(c[1]);
+			assert.strictEqual(D.browser.name, c[2], "name");
+			assert.strictEqual(D.browser.engine, c[3], "engine");
+			assert.strictEqual(D.browser.major, c[4], "major");
+		});
+	});
+
+	QUnit.test("ie 8 in compatibility view", function(assert) {
+		var D = run("Mozilla/4.0 (compatible; MSIE 7.0; Windows NT 6.1; Trident/4.0)", null, {
+			noAddEventListener: true,
+			documentMode: 7
+		});
+		assert.strictEqual(D.browser.version, "8.compat");
+	});
+
+	QUnit.test("documentMode other than 7 is not compat view", function(assert) {
+		var D = run("Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1; Trident/4.0)", null, {
+			noAddEventListener: true,
+			documentMode: 8
+		});
+		assert.strictEqual(D.browser.version, "8");
+		D = run("Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1; Trident/4.0)", null, {
+			noAddEventListener: true
+		});
+		assert.strictEqual(D.browser.version, "8", "no documentMode");
+	});
+
+	QUnit.test("adds browser, version and engine classes", function(assert) {
+		var w = load();
+		detectUA(w, "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/131.2.0.0 Safari/537.36");
+		var classes = htmlClasses(w);
+		["chrome", "chrome131", "chrome131_2", "webkit"].forEach(function(cls) {
+			assert.ok(classes.indexOf(cls) !== -1, cls);
+		});
+	});
+
+	QUnit.test("trailing dot: empty minor adds no minor class", function(assert) {
+		var w = load();
+		var D = detectUA(w, "Mozilla/5.0 (Windows NT 10.0) Chrome/131.");
+		assert.strictEqual(D.browser.major, "131");
+		assert.strictEqual(D.browser.minor, "");
+		assert.ok(htmlClasses(w).indexOf("chrome131") !== -1);
+		assert.strictEqual(htmlClasses(w).filter(function(c) {
+			return c.indexOf("chrome131_") === 0;
+		}).length, 0);
+	});
+
+	QUnit.test("version fields are not reset between detect() calls", function(assert) {
+		// Documents current behaviour: Detectizr.browser is reused, so a later
+		// single-part version keeps the patch of the previous detection.
+		var w = load();
+		detectUA(w, "Mozilla/5.0 Chrome/131.2.3");
+		w.Detectizr.browser.userAgent = "mozilla/5.0 firefox/132";
+		w.Detectizr.detect();
+		assert.strictEqual(w.Detectizr.browser.minor, "0");
+		assert.strictEqual(w.Detectizr.browser.patch, "3");
+	});
+
+	QUnit.test("language prefers navigator.userLanguage", function(assert) {
+		assert.strictEqual(run("Mozilla/5.0", null, { userLanguage: "tr-TR", language: "en-US" }).browser.language, "tr-TR");
+		assert.strictEqual(run("Mozilla/5.0", null, { language: "nl-NL" }).browser.language, "nl-NL");
+	});
+});
+
+QUnit.module("plugins", function() {
+	var UA = "Mozilla/5.0 (Windows NT 10.0) Chrome/131.0 Safari/537.36";
+
+	QUnit.test("detects plugins from navigator.plugins", function(assert) {
+		var w = load({
+			plugins: [
+				{ name: "Shockwave Flash", description: "Shockwave Flash 32.0 r0" },
+				{ name: "QuickTime Plug-in 7.7", description: "The QuickTime Plugin" },
+				{ name: "Chrome PDF Viewer", description: "Portable Document Format" }
+			]
+		});
+		var D = detectUA(w, UA);
+		assert.deepEqual(Array.from(D.browser.plugins).slice().sort(), ["flash", "quicktime"]);
+		assert.ok(htmlClasses(w).indexOf("flash") !== -1);
+	});
+
+	QUnit.test("needs every substring to match", function(assert) {
+		var D = run(UA, null, {
+			plugins: [{ name: "Adobe Something", description: "no reader here" }]
+		});
+		assert.deepEqual(Array.from(D.browser.plugins), []);
+	});
+
+	QUnit.test("no navigator.plugins and no ActiveX", function(assert) {
+		assert.deepEqual(run(UA, null, { plugins: null }).browser.plugins.length, 0);
+	});
+
+	QUnit.test("ActiveX path is used when window.ActiveXObject exists", function(assert) {
+		var D = run("Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)", null, {
+			activeX: ["NoMatch.Control"],
+			plugins: [{ name: "Shockwave Flash", description: "" }]
+		});
+		assert.deepEqual(Array.from(D.browser.plugins), [], "navigator.plugins is ignored on IE");
+	});
+
+	QUnit.test("java via navigator.javaEnabled()", function(assert) {
+		var w = load({ javaEnabled: function() {
+			return true;
+		} });
+		var D = detectUA(w, UA);
+		assert.deepEqual(Array.from(D.browser.plugins), ["java"]);
+		assert.ok(htmlClasses(w).indexOf("java") !== -1);
+
+		assert.deepEqual(run(UA, null, { javaEnabled: function() {
+			return false;
+		} }).browser.plugins.length, 0, "disabled");
+		assert.deepEqual(run(UA, null, { javaEnabled: true }).browser.plugins.length, 0, "not a function");
+	});
+
+	QUnit.test("detectPlugins:false", function(assert) {
+		assert.strictEqual(run(UA, { detectPlugins: false }).browser.plugins, undefined);
+	});
+});
+
+/*
+ * Known bugs. These tests describe the CORRECT behaviour and are expected to
+ * fail today; QUnit reports them as "todo". When a bug gets fixed QUnit fails
+ * the run, so the test has to be promoted to a normal QUnit.test.
+ */
+QUnit.module("known bugs (todo)", function() {
+	QUnit.test.todo("detectDevice:false does not crash", function(assert) {
+		var w = load();
+		var error = null;
+		try {
+			detectUA(w, "Mozilla/5.0 (Windows NT 10.0)", { detectDevice: false });
+		} catch (e) {
+			error = e;
+		}
+		assert.strictEqual(error, null);
+	});
+
+	QUnit.test.todo("detectBrowser:false with detectPlugins does not crash", function(assert) {
+		var w = load();
+		var error = null;
+		try {
+			w.Detectizr.browser = { userAgent: "mozilla/5.0 (windows nt 10.0)" };
+			w.Detectizr.detect({ detectBrowser: false });
+		} catch (e) {
+			error = e;
+		}
+		assert.strictEqual(error, null);
+	});
+
+	QUnit.test.todo("settings do not leak into the next detect() call", function(assert) {
+		var w = load();
+		detectUA(w, "Mozilla/5.0 (Windows NT 10.0)", { detectOS: false });
+		var D = detectUA(w, "Mozilla/5.0 (Windows NT 10.0)");
+		assert.ok(D.os && D.os.name === "windows");
+	});
+
+	QUnit.test.todo("ActiveX plugins are detected on IE", function(assert) {
+		var D = run("Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)", null, {
+			activeX: ["ShockwaveFlash.ShockwaveFlash.1"]
+		});
+		assert.deepEqual(Array.from(D.browser.plugins), ["flash"]);
+	});
+
+	QUnit.test.todo("a plugin whose text contains 'undefined' is still detected", function(assert) {
+		var D = run("Mozilla/5.0 Chrome/131.0", null, {
+			plugins: [{ name: "Shockwave Flash", description: "version undefined" }]
+		});
+		assert.deepEqual(Array.from(D.browser.plugins), ["flash"]);
+	});
+
+	QUnit.test.todo("darwin is mac os, not windows", function(assert) {
+		assert.strictEqual(run("CFNetwork/1410 Darwin/22.6.0").os.name, "mac os");
+	});
+
+	QUnit.test.todo("Chromium Edge is edge (#58)", function(assert) {
+		assert.strictEqual(run("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0").browser.name, "edge");
+	});
+
+	QUnit.test.todo("Opera (OPR) is opera (#34)", function(assert) {
+		assert.strictEqual(run("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36 OPR/116.0.0.0").browser.name, "opera");
+	});
+
+	QUnit.test.todo("Samsung Internet is detected (#57)", function(assert) {
+		assert.strictEqual(run("Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36").browser.name, "samsung");
+	});
+
+	QUnit.test.todo("iPadOS 13+ (desktop-class UA) is a tablet (#24)", function(assert) {
+		var D = run("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.1 Safari/605.1.15");
+		assert.strictEqual(D.device.type, "tablet");
+	});
+
+	QUnit.test.todo("mobile/tablet resize does not overwrite an existing window.onresize", function(assert) {
+		var w = load();
+		var mine = function() {};
+		w.onresize = mine;
+		detectUA(w, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) Mobile");
+		assert.ok(w.onresize === mine);
+	});
+});

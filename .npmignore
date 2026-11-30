@@ -3,8 +3,8 @@
 
 /.editorconfig
 /.gitattributes
-/.jscs.json
-/.travis.yml
+
+/.github
 
 /build
 /test

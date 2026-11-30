@@ -1,0 +1,5 @@
+{
+  "minify": false,
+  "options": ["addTest", "mq", "setClasses"],
+  "feature-detects": []
+}
