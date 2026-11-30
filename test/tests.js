@@ -35,6 +35,28 @@ QUnit.test("detection results are written to <html> classes", function(assert) {
 	assert.strictEqual(window.Modernizr.mobile, undefined, "Modernizr.mobile removed");
 });
 
+QUnit.test("a second detect() removes the classes of the first", function(assert) {
+	var classes;
+	function hasClass(name) {
+		return (" " + document.documentElement.className + " ").indexOf(" " + name + " ") !== -1;
+	}
+	Detectizr.browser = {
+		userAgent: "mozilla/5.0 (smart-tv; x11; linux i686) applewebkit/534.7 (khtml, like gecko) version/5.0 safari/534.7"
+	};
+	Detectizr.detect();
+	assert.ok(hasClass("smarttv"), "first detection applied");
+	Detectizr.browser = {
+		userAgent: "mozilla/5.0 (windows nt 10.0; win64; x64) applewebkit/537.36 chrome/131.0.0.0 safari/537.36"
+	};
+	Detectizr.detect();
+	classes = ["tv", "smarttv", "linux", "safari", "safari5", "safari5_0", "32bit"];
+	classes.forEach(function(name) {
+		assert.notOk(hasClass(name), "removed " + name);
+	});
+	assert.strictEqual(window.Modernizr.smarttv, undefined, "Modernizr.smarttv removed");
+	assert.ok(hasClass("chrome131") && hasClass("desktop"), "second detection applied");
+});
+
 QUnit.module("useragent");
 
 userAgentsToTest.forEach(function(useragent2test) {
