@@ -205,15 +205,52 @@ QUnit.module("screen", function() {
 
 		Object.defineProperty(w, "innerWidth", { value: 800, configurable: true });
 		Object.defineProperty(w, "innerHeight", { value: 400, configurable: true });
-		w.onresize({});
+		w.dispatchEvent(new w.Event("resize"));
 		await env.wait(w, 30);
 		assert.strictEqual(w.Detectizr.device.orientation, "landscape");
 		assert.ok(htmlClasses(w).indexOf("landscape") !== -1, "new class added");
 		assert.ok(htmlClasses(w).indexOf("portrait") === -1, "old class removed");
 
-		w.onresize({});
+		w.dispatchEvent(new w.Event("resize"));
 		await env.wait(w, 30);
 		assert.strictEqual(w.Detectizr.device.orientation, "landscape", "unchanged orientation");
+	});
+
+	QUnit.test("listens to resize once, however often detect() runs", function(assert) {
+		var w = load({ ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) Mobile" });
+		var calls = 0;
+		var original = w.addEventListener;
+		w.addEventListener = function(type) {
+			if (type === "resize") {
+				calls++;
+			}
+			return original.apply(this, arguments);
+		};
+		detectUA(w, MOBILE);
+		detectUA(w, MOBILE);
+		assert.strictEqual(calls, 0, "already listening since the page loaded");
+	});
+
+	QUnit.test("falls back to attachEvent, and copes without either", function(assert) {
+		var w = load({ noAddEventListener: true, ua: DESKTOP });
+		var attached = [];
+		w.attachEvent = function(type, fn) {
+			attached.push([type, typeof fn]);
+		};
+		detectUA(w, MOBILE);
+		assert.deepEqual(attached, [["onresize", "function"]]);
+
+		w = load({ noAddEventListener: true, ua: DESKTOP });
+		detectUA(w, MOBILE);
+		assert.strictEqual(w.Detectizr.device.type, "mobile", "no error without any event API");
+	});
+
+	QUnit.test("mobile/tablet resize does not overwrite an existing window.onresize", function(assert) {
+		var w = load();
+		var mine = function() {};
+		w.onresize = mine;
+		detectUA(w, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) Mobile");
+		assert.ok(w.onresize === mine);
 	});
 
 	QUnit.test("detectScreen:false skips screen and orientation", function(assert) {
@@ -544,11 +581,4 @@ QUnit.module("known bugs (todo)", function() {
 		assert.strictEqual(D.device.type, "tablet");
 	});
 
-	QUnit.test.todo("mobile/tablet resize does not overwrite an existing window.onresize", function(assert) {
-		var w = load();
-		var mine = function() {};
-		w.onresize = mine;
-		detectUA(w, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) Mobile");
-		assert.ok(w.onresize === mine);
-	});
 });
