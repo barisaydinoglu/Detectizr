@@ -444,6 +444,13 @@ QUnit.module("plugins", function() {
 		assert.deepEqual(Array.from(D.browser.plugins), [], "navigator.plugins is ignored on IE");
 	});
 
+	QUnit.test("a plugin whose text contains 'undefined' is still detected", function(assert) {
+		var D = run("Mozilla/5.0 Chrome/131.0", null, {
+			plugins: [{ name: "Shockwave Flash", description: "version undefined" }]
+		});
+		assert.deepEqual(Array.from(D.browser.plugins), ["flash"]);
+	});
+
 	QUnit.test("ActiveX plugins are detected on Internet Explorer (#36)", function(assert) {
 		var IE = "Mozilla/4.0 (compatible; MSIE 9.0; Windows NT 6.1; Trident/5.0)";
 		var D = run(IE, null, { activeX: ["ShockwaveFlash.ShockwaveFlash"] });
@@ -512,12 +519,6 @@ QUnit.module("known bugs (todo)", function() {
 		assert.ok(D.os && D.os.name === "windows");
 	});
 
-	QUnit.test.todo("a plugin whose text contains 'undefined' is still detected", function(assert) {
-		var D = run("Mozilla/5.0 Chrome/131.0", null, {
-			plugins: [{ name: "Shockwave Flash", description: "version undefined" }]
-		});
-		assert.deepEqual(Array.from(D.browser.plugins), ["flash"]);
-	});
 
 	QUnit.test.todo("darwin is mac os, not windows", function(assert) {
 		assert.strictEqual(run("CFNetwork/1410 Darwin/22.6.0").os.name, "mac os");
