@@ -37,24 +37,10 @@ module.exports = function(grunt) {
 				src: "src/detectizr.js"
 			}
 		},
-		npmcopy: {
-			all: {
-				options: {
-					destPrefix: "external"
-				},
-				files: {
-					"qunit/qunit.js": "qunit/qunit/qunit.js",
-					"qunit/qunit.css": "qunit/qunit/qunit.css",
-					"qunit/LICENSE.txt": "qunit/LICENSE.txt",
-
-					"requirejs/require.js": "requirejs/require.js"
-				}
-			}
-		},
 		jshint: {
 			all: {
 				src: [
-					"src/**/*.js", "Gruntfile.js", "test/**/*.js", "build/**/*.js"
+					"src/**/*.js", "Gruntfile.js", "test/**/*.js", "!test/vendor/**", "build/**/*.js"
 				],
 				options: {
 					jshintrc: true
@@ -111,7 +97,17 @@ module.exports = function(grunt) {
 
 	grunt.registerTask("lint", ["jsonlint", "jshint"]);
 
-	grunt.registerTask("test", ["lint", "npmcopy", "qunit"]);
+	// Build the Modernizr used by the browser tests (test/vendor is not committed)
+	grunt.registerTask("modernizr", "Build Modernizr for the browser tests", function() {
+		var done = this.async();
+		require("modernizr").build(grunt.file.readJSON("test/modernizr-config.json"), function(result) {
+			grunt.file.write("test/vendor/modernizr.js", result);
+			grunt.log.ok("File 'test/vendor/modernizr.js' created.");
+			done();
+		});
+	});
+
+	grunt.registerTask("test", ["lint", "modernizr", "qunit"]);
 
 	// Short list as a high frequency watch task
 	grunt.registerTask("dev", ["build:*:*", "lint", "uglify", "dist:*"]);
