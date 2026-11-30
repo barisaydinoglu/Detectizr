@@ -347,7 +347,7 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 				}
 			}
 			if (!os.name) {
-				if (is("win") || is("16bit")) {
+				if ((is("win") && !is("darwin")) || is("16bit")) {
 					os.name = "windows";
 					if (is("windows nt 10")) {
 						setVersion(os, "10");

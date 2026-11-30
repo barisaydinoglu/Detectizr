@@ -270,6 +270,10 @@ QUnit.module("operating system", function() {
 		});
 	});
 
+	QUnit.test("darwin is mac os, not windows", function(assert) {
+		assert.strictEqual(run("CFNetwork/1410 Darwin/22.6.0").os.name, "mac os");
+	});
+
 	QUnit.test("adds os name and version classes", function(assert) {
 		var w = load();
 		detectUA(w, "Mozilla/5.0 (Windows NT 6.3; WOW64)");
@@ -519,10 +523,6 @@ QUnit.module("known bugs (todo)", function() {
 		assert.ok(D.os && D.os.name === "windows");
 	});
 
-
-	QUnit.test.todo("darwin is mac os, not windows", function(assert) {
-		assert.strictEqual(run("CFNetwork/1410 Darwin/22.6.0").os.name, "mac os");
-	});
 
 	QUnit.test.todo("Chromium Edge is edge (#58)", function(assert) {
 		assert.strictEqual(run("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0").browser.name, "edge");
