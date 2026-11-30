@@ -598,6 +598,43 @@ QUnit.module("browser", function() {
 		});
 	});
 
+	QUnit.test("in-app browsers of social apps (#22)", function(assert) {
+		[
+			["Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/451.0.0.34.108;FBBV/123;FBDV/iPhone15,2;FBMD/iPhone;FBSN/iOS;FBSV/17.1]", "facebook", false],
+			["Mozilla/5.0 (Linux; Android 14; SM-A146U Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/122.0.6261.88 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/453.0.0.40.107;]", "facebook", true],
+			["Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 332.0.0.16.110 (iPhone16,2; iOS 17_5_1; en_US; en; scale=3.00; 1179x2556; 606067347)", "instagram", false],
+			["Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 TikTok/34.6.0", "tiktok", false]
+		].forEach(function(c) {
+			var w = load();
+			var D = detectUA(w, c[0]);
+			assert.strictEqual(D.browser.app, c[1], c[1]);
+			assert.strictEqual(D.browser.webview, c[2], c[1] + " webview");
+			assert.ok(htmlClasses(w).indexOf("inapp") !== -1, "inapp class");
+			assert.ok(htmlClasses(w).indexOf(c[1] + "App") !== -1, c[1] + "App class");
+		});
+	});
+
+	QUnit.test("Android WebView without a known app", function(assert) {
+		var w = load();
+		var D = detectUA(w, "Mozilla/5.0 (Linux; Android 10; K; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/125.0.0.0 Mobile Safari/537.36");
+		assert.strictEqual(D.browser.webview, true);
+		assert.strictEqual(D.browser.app, undefined);
+		assert.ok(htmlClasses(w).indexOf("webview") !== -1);
+		assert.ok(htmlClasses(w).indexOf("inapp") === -1);
+	});
+
+	QUnit.test("a regular browser is neither in-app nor a WebView", function(assert) {
+		var w = load();
+		detectUA(w, "Mozilla/5.0 (Linux; Android 14; FBX Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36");
+		assert.strictEqual(w.Detectizr.browser.webview, false);
+		assert.strictEqual(w.Detectizr.browser.app, undefined);
+		detectUA(w, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 [FBAN/FBIOS;FBAV/451.0]");
+		detectUA(w, "Mozilla/5.0 (Windows NT 10.0) Chrome/131.0 Safari/537.36");
+		["inapp", "facebookApp", "webview"].forEach(function(cls) {
+			assert.ok(htmlClasses(w).indexOf(cls) === -1, "no " + cls + " after detecting again");
+		});
+	});
+
 	QUnit.test("language prefers navigator.userLanguage", function(assert) {
 		assert.strictEqual(run("Mozilla/5.0", null, { userLanguage: "tr-TR", language: "en-US" }).browser.language, "tr-TR");
 		assert.strictEqual(run("Mozilla/5.0", null, { language: "nl-NL" }).browser.language, "nl-NL");
