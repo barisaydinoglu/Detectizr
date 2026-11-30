@@ -153,6 +153,23 @@ QUnit.module("device type", function() {
 		assert.strictEqual(Kindle.os.name, "linux", "e-ink Kindles are not Android");
 	});
 
+	QUnit.test("current game consoles are TVs, handhelds are not", function(assert) {
+		[
+			"Mozilla/5.0 (PlayStation; PlayStation 5/11.00) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+			"Mozilla/5.0 (PlayStation; PlayStation 4/12.50) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+			"Mozilla/5.0 (PlayStation 4 2.57) AppleWebKit/537.73 (KHTML, like Gecko)",
+			"Mozilla/5.0 (Nintendo Switch; ) AppleWebKit/601.6 (KHTML, like Gecko) NF/4.0.0.5.10 NintendoBrowser/5.1.0.13343",
+			"Mozilla/5.0 (Nintendo WiiU) AppleWebKit/536.30 (KHTML, like Gecko) NX/3.0.4.2.12 NintendoBrowser/4.3.1.11264.US"
+		].forEach(function(ua) {
+			var D = run(ua);
+			assert.strictEqual(D.device.type, "tv", ua);
+			assert.strictEqual(D.device.model, "gameConsole", ua);
+		});
+		var vita = run("Mozilla/5.0 (PlayStation Vita 3.61) AppleWebKit/537.73 (KHTML, like Gecko) Silk/3.2");
+		assert.strictEqual(vita.device.type, "mobile", "PlayStation Vita is a handheld, not a Kindle");
+		assert.strictEqual(vita.device.model, "");
+	});
+
 	QUnit.test("adds the device type and model as classes and removes the others", function(assert) {
 		var w = load({ className: "no-js tv tablet" });
 		detectUA(w, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) Mobile Safari");
