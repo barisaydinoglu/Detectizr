@@ -612,6 +612,8 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 			}
 		}
 	}
+	// replaced with the release version when dist/ is built
+	Detectizr.version = "@VERSION";
 	Detectizr.detect = function(settings) {
 		return detect(settings);
 	};

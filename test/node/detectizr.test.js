@@ -36,6 +36,12 @@ QUnit.module("initialisation", function() {
 		assert.ok(w.Detectizr.device, "init re-runs detection");
 	});
 
+	QUnit.test("exposes its version", function(assert) {
+		var version = load().Detectizr.version;
+		assert.strictEqual(typeof version, "string");
+		assert.ok(/^(@VERSION|\d+\.\d+\.\d+)/.test(version), "version placeholder in src, release version in dist: " + version);
+	});
+
 	QUnit.test("ignores inherited properties in settings", function(assert) {
 		var w = load();
 		var settings = Object.create({ detectOS: false });
