@@ -69,6 +69,7 @@ function defineValue(obj, name, value) {
  * @param {Array|null} [opts.plugins] navigator.plugins; null removes it
  * @param {Array} [opts.activeX] ProgIDs that new ActiveXObject() accepts; enables window.ActiveXObject
  * @param {*} [opts.javaEnabled] value for navigator.javaEnabled
+ * @param {number} [opts.maxTouchPoints] navigator.maxTouchPoints
  * @param {string} [opts.language] navigator.language
  * @param {string} [opts.userLanguage] navigator.userLanguage
  * @param {number} [opts.width] window.innerWidth
@@ -103,6 +104,9 @@ function load(opts) {
 	}
 	if ("plugins" in opts) {
 		defineValue(nav, "plugins", opts.plugins);
+	}
+	if ("maxTouchPoints" in opts) {
+		defineValue(nav, "maxTouchPoints", opts.maxTouchPoints);
 	}
 	if ("javaEnabled" in opts) {
 		defineValue(nav, "javaEnabled", opts.javaEnabled);

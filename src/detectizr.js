@@ -306,6 +306,10 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 					} else if ((test(/windows.(nt|xp|me|9)/) && !test(/phone/)) || test(/win(9|.9|nt)/) || test(/\(windows 8\)/)) {
 						// Check if user agent is Windows Desktop, "(Windows 8)" Chrome extra exception
 						device.type = deviceTypes[3];
+					} else if (test(/macintosh/) && navigator.maxTouchPoints > 1) {
+						// iPadOS 13+ sends a Mac user agent; only the touch screen tells them apart
+						device.type = deviceTypes[1];
+						device.model = "ipad";
 					} else if (test(/macintosh|powerpc/) && !test(/silk/)) {
 						// Check if agent is Mac Desktop
 						device.type = deviceTypes[3];
@@ -382,7 +386,12 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 			if (device.model !== "") {
 				if (device.model === "ipad" || device.model === "iphone" || device.model === "ipod") {
 					os.name = "ios";
-					setVersion(os, (test(/os\s([\d_]+)/) ? RegExp.$1 : "").replace(/_/g, "."));
+					if (test(/macintosh/)) {
+						// iPadOS 13+ in its Mac disguise: Safari's version follows the iPadOS version
+						setVersion(os, test(/version\/([\d\.]+)/) ? RegExp.$1 : "");
+					} else {
+						setVersion(os, (test(/os\s([\d_]+)/) ? RegExp.$1 : "").replace(/_/g, "."));
+					}
 				} else if (device.model === "android") {
 					os.name = "android";
 					setVersion(os, (test(/android\s([\d\.]+)/) ? RegExp.$1 : ""));
