@@ -486,6 +486,11 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 				setVersion(browser, (test(/version\/([\d\.]+)/) ? RegExp.$1 : (test(/opera(\s|\/)([\d\.]+)/) ? RegExp.$2 : "")));
 			} else if (is("konqueror")) {
 				browser.name = "konqueror";
+			} else if (test(/\sedg(?:a|ios)?\/([\d\.]+)/)) {
+				// Chromium based Microsoft Edge: Edg/ on desktop, EdgA/ on Android, EdgiOS/ on iOS
+				browser.engine = "webkit";
+				browser.name = "edge";
+				setVersion(browser, RegExp.$1);
 			} else if (is("edge")) {
 				browser.engine = "webkit";
 				browser.name = "edge";
