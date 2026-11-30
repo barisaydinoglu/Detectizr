@@ -11,7 +11,7 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 	var Detectizr = {},
 		Modernizr = window.Modernizr,
 		deviceTypes = ["tv", "tablet", "mobile", "desktop"],
-		options = {
+		defaults = {
 			// option for enabling HTML classes of all features (not only the true features) to be added
 			addAllFeaturesAsClass: false,
 			// option for enabling detection of device
@@ -50,6 +50,7 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 			substrs: ["QuickTime"],
 			progIds: ["QuickTime.QuickTime"]
 		}],
+		options = defaults,
 		rclass = /[\t\r\n]/g,
 		docElement = document.documentElement,
 		resizeTimeoutId,
@@ -205,7 +206,8 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 	function detect(opt) {
 		var i, j, device, os, browser, plugin2detect, pluginFound;
 
-		options = extend({}, options, opt || {});
+		// settings apply to this call only
+		options = extend({}, defaults, opt || {});
 
 		// Screen and OS detection read the device, plugin detection writes to the
 		// browser: keep both defined even when their own detection is disabled.
