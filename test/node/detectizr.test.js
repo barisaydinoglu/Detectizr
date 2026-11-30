@@ -442,6 +442,8 @@ QUnit.module("browser", function() {
 		["opera (chromium)", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 OPR/116.0.0.0", "opera", "webkit", "116"],
 		["opera android", "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36 OPR/92.0.0.0", "opera", "webkit", "92"],
 		["opera ios", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1 OPT/4.5.0", "opera", "webkit", "4"],
+		["samsung internet", "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/24.0 Chrome/117.0.0.0 Mobile Safari/537.36", "samsung", "webkit", "24"],
+		["samsung internet (dex)", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/24.0 Chrome/117.0.0.0 Safari/537.36", "samsung", "webkit", "24"],
 		["chrome", "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36", "chrome", "webkit", "131"],
 		["chrome without version", "Mozilla/5.0 Chrome", "chrome", "webkit", ""],
 		["iron", "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Iron Safari/537.36", "iron", "webkit", undefined],
@@ -516,6 +518,14 @@ QUnit.module("browser", function() {
 		w.Detectizr.detect();
 		assert.strictEqual(w.Detectizr.browser.name, undefined, "no name left from firefox");
 		assert.strictEqual(w.Detectizr.browser.userAgent, "somethingcompletelyunknown/1.0");
+	});
+
+	QUnit.test("Samsung Internet adds its classes (#57)", function(assert) {
+		var w = load();
+		detectUA(w, "Mozilla/5.0 (Linux; Android 10; SAMSUNG SM-G988F) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/13.0 Chrome/83.0.4103.106 Mobile Safari/537.36");
+		["samsung", "samsung13", "samsung13_0", "mobile", "android"].forEach(function(cls) {
+			assert.ok(htmlClasses(w).indexOf(cls) !== -1, cls);
+		});
 	});
 
 	QUnit.test("language prefers navigator.userLanguage", function(assert) {
@@ -618,10 +628,6 @@ QUnit.module("plugins", function() {
  * the run, so the test has to be promoted to a normal QUnit.test.
  */
 QUnit.module("known bugs (todo)", function() {
-	QUnit.test.todo("Samsung Internet is detected (#57)", function(assert) {
-		assert.strictEqual(run("Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36").browser.name, "samsung");
-	});
-
 	QUnit.test.todo("iPadOS 13+ (desktop-class UA) is a tablet (#24)", function(assert) {
 		var D = run("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.1 Safari/605.1.15");
 		assert.strictEqual(D.device.type, "tablet");

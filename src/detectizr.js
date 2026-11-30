@@ -486,6 +486,11 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 				setVersion(browser, (test(/version\/([\d\.]+)/) ? RegExp.$1 : (test(/opera(\s|\/)([\d\.]+)/) ? RegExp.$2 : "")));
 			} else if (is("konqueror")) {
 				browser.name = "konqueror";
+			} else if (test(/samsungbrowser\/([\d\.]+)/)) {
+				// Samsung Internet
+				browser.engine = "webkit";
+				browser.name = "samsung";
+				setVersion(browser, RegExp.$1);
 			} else if (test(/\sop(?:r|t)\/([\d\.]+)/)) {
 				// Opera on Chromium: OPR/ on desktop and Android, OPT/ on iOS
 				browser.engine = "webkit";
