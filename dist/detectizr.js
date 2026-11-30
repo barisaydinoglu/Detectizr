@@ -1,11 +1,11 @@
 /*!
- * Detectizr v2.3.1
+ * Detectizr v2.4.0
  * http://barisaydinoglu.github.com/Detectizr/
  *
  * Written by Baris Aydinoglu (http://baris.aydinoglu.info) - Copyright 2012
  * Released under the MIT license
  *
- * Date: 2026-11-30T23:02Z
+ * Date: 2026-11-30T23:27Z
  */
 window.Detectizr = (function(window, navigator, document, undefined) {
 	var Detectizr = {},
@@ -27,6 +27,17 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 			// option for enabling detection of common browser plugins
 			detectPlugins: true
 		},
+		// browsers built into social apps, detected by the tokens these apps add
+		inAppBrowsers = [{
+			name: "instagram",
+			pattern: /\binstagram\b/
+		}, {
+			name: "facebook",
+			pattern: /fban\/|fbav\/|fb_iab\//
+		}, {
+			name: "tiktok",
+			pattern: /tiktok|bytedancewebview|musical_ly/
+		}],
 		plugins2detect = [{
 			name: "adobereader",
 			substrs: ["Adobe", "Acrobat"],
@@ -261,10 +272,13 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 				// Check if user agent is a smart tv
 				device.type = deviceTypes[0];
 				device.model = "smartTv";
-			} else if (test(/xbox|playstation.3|wii/)) {
+			} else if (test(/xbox|playstation(?!\svita)|nintendo\sswitch|wii/)) {
 				// Check if user agent is a game console
 				device.type = deviceTypes[0];
 				device.model = "gameConsole";
+			} else if (test(/\bcros\b/)) {
+				// Check if user agent is a Chromebook (ChromeOS), before any mobile token
+				device.type = deviceTypes[3];
 			} else if (test(/ip(a|ro)d/)) {
 				// Check if user agent is a iPad
 				device.type = deviceTypes[1];
@@ -273,14 +287,14 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 				// Check if user agent is a Tablet
 				device.type = deviceTypes[1];
 				device.model = String(exec(/playbook/) || "");
+			} else if (test(/kindle|silk|\bkf[a-z]{2,4}\b/) && !test(/playstation/)) {
+				// Check if user agent is a Kindle or a Fire tablet: Silk browser or a KF... model code
+				device.type = deviceTypes[1];
+				device.model = "kindle";
 			} else if (test(/linux/) && test(/android/) && !test(/fennec|mobi|htc.magic|htcX06ht|nexus.one|sc-02b|fone.945/)) {
 				// Check if user agent is an Android Tablet
 				device.type = deviceTypes[1];
 				device.model = "android";
-			} else if (test(/kindle/) || (test(/mac.os/) && test(/silk/))) {
-				// Check if user agent is a Kindle or Kindle Fire
-				device.type = deviceTypes[1];
-				device.model = "kindle";
 			} else if (test(/gt-p10|sc-01c|shw-m180s|sgh-t849|sch-i800|shw-m180l|sph-p100|sgh-i987|zt180|htc(.flyer|\_flyer)|sprint.atp51|viewpad7|pandigital(sprnova|nova)|ideos.s7|dell.streak.7|advent.vega|a101it|a70bht|mid7015|next2|nook/) || (test(/mb511/) && test(/rutem/))) {
 				// Check if user agent is a pre Android 3.0 Tablet
 				device.type = deviceTypes[1];
@@ -306,7 +320,11 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 					} else if ((test(/windows.(nt|xp|me|9)/) && !test(/phone/)) || test(/win(9|.9|nt)/) || test(/\(windows 8\)/)) {
 						// Check if user agent is Windows Desktop, "(Windows 8)" Chrome extra exception
 						device.type = deviceTypes[3];
-					} else if (test(/macintosh|powerpc/) && !test(/silk/)) {
+					} else if (test(/macintosh/) && navigator.maxTouchPoints > 1) {
+						// iPadOS 13+ sends a Mac user agent; only the touch screen tells them apart
+						device.type = deviceTypes[1];
+						device.model = "ipad";
+					} else if (test(/macintosh|powerpc/)) {
 						// Check if agent is Mac Desktop
 						device.type = deviceTypes[3];
 						device.model = "mac";
@@ -315,9 +333,6 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 						device.type = deviceTypes[3];
 					} else if (test(/solaris|sunos|bsd/)) {
 						// Check if user agent is a Solaris, SunOS, BSD Desktop
-						device.type = deviceTypes[3];
-					} else if (test(/cros/)) {
-						// Check if user agent is a Chromebook
 						device.type = deviceTypes[3];
 					} else if (test(/bot|crawler|spider|yahoo|ia_archiver|covario-ids|findlinks|dataparksearch|larbin|mediapartners-google|ng-search|snappy|teoma|jeeves|tineye/) && !test(/mobile/)) {
 						// Check if user agent is a Desktop BOT/Crawler/Spider
@@ -382,8 +397,14 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 			if (device.model !== "") {
 				if (device.model === "ipad" || device.model === "iphone" || device.model === "ipod") {
 					os.name = "ios";
-					setVersion(os, (test(/os\s([\d_]+)/) ? RegExp.$1 : "").replace(/_/g, "."));
-				} else if (device.model === "android") {
+					if (test(/macintosh/)) {
+						// iPadOS 13+ in its Mac disguise: Safari's version follows the iPadOS version
+						setVersion(os, test(/version\/([\d\.]+)/) ? RegExp.$1 : "");
+					} else {
+						setVersion(os, (test(/os\s([\d_]+)/) ? RegExp.$1 : "").replace(/_/g, "."));
+					}
+				} else if (device.model === "android" || (device.model === "kindle" && is("android"))) {
+					// Fire tablets run Fire OS, which is Android
 					os.name = "android";
 					setVersion(os, (test(/android\s([\d\.]+)/) ? RegExp.$1 : ""));
 				} else if (device.model === "blackberry") {
@@ -429,6 +450,8 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 					}
 				} else if (is("webtv")) {
 					os.name = "webtv";
+				} else if (test(/\bcros\b/)) {
+					os.name = "chromeos";
 				} else if (is("x11") || is("inux")) {
 					os.name = "linux";
 				} else if (is("sunos")) {
@@ -486,6 +509,26 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 				setVersion(browser, (test(/version\/([\d\.]+)/) ? RegExp.$1 : (test(/opera(\s|\/)([\d\.]+)/) ? RegExp.$2 : "")));
 			} else if (is("konqueror")) {
 				browser.name = "konqueror";
+			} else if (test(/silk\/([\d\.]+)/)) {
+				// Amazon Silk on Fire tablets
+				browser.engine = "webkit";
+				browser.name = "silk";
+				setVersion(browser, RegExp.$1);
+			} else if (test(/samsungbrowser\/([\d\.]+)/)) {
+				// Samsung Internet
+				browser.engine = "webkit";
+				browser.name = "samsung";
+				setVersion(browser, RegExp.$1);
+			} else if (test(/\sop(?:r|t)\/([\d\.]+)/)) {
+				// Opera on Chromium: OPR/ on desktop and Android, OPT/ on iOS
+				browser.engine = "webkit";
+				browser.name = "opera";
+				setVersion(browser, RegExp.$1);
+			} else if (test(/\sedg(?:a|ios)?\/([\d\.]+)/)) {
+				// Chromium based Microsoft Edge: Edg/ on desktop, EdgA/ on Android, EdgiOS/ on iOS
+				browser.engine = "webkit";
+				browser.name = "edge";
+				setVersion(browser, RegExp.$1);
 			} else if (is("edge")) {
 				browser.engine = "webkit";
 				browser.name = "edge";
@@ -512,6 +555,18 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 			} else if (is("mozilla/")) {
 				browser.engine = "gecko";
 			}
+			// in-app browser of a social app, and Android WebView ("wv")
+			for (i = 0, j = inAppBrowsers.length; i < j; i += 1) {
+				if (test(inAppBrowsers[i].pattern)) {
+					browser.app = inAppBrowsers[i].name;
+					addConditionalTest("inapp", true);
+					addConditionalTest(browser.app + "App", true);
+					break;
+				}
+			}
+			browser.webview = test(/;\s?wv\)/);
+			addConditionalTest("webview", browser.webview);
+
 			if (!!browser.name) {
 				addConditionalTest(browser.name, true);
 				if (!!browser.major) {
@@ -557,6 +612,8 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 			}
 		}
 	}
+	// replaced with the release version when dist/ is built
+	Detectizr.version = "2.4.0";
 	Detectizr.detect = function(settings) {
 		return detect(settings);
 	};
