@@ -4,6 +4,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.0](https://github.com/barisaydinoglu/Detectizr/compare/v2.3.1...v2.4.0) (2026-11-30)
+
+
+### Added
+
+* detect ChromeOS and keep Chromebooks on desktop ([da19fd4](https://github.com/barisaydinoglu/Detectizr/commit/da19fd480cea1e8a4cc85d6598062a8ea931b9b8)), closes [#44](https://github.com/barisaydinoglu/Detectizr/issues/44)
+* detect Chromium-based Microsoft Edge ([f63e1fa](https://github.com/barisaydinoglu/Detectizr/commit/f63e1fac2179921b5d8ac17230dc459a121f3c9c)), closes [#58](https://github.com/barisaydinoglu/Detectizr/issues/58)
+* detect Fire tablets, Fire OS and the Silk browser ([73dba92](https://github.com/barisaydinoglu/Detectizr/commit/73dba9232ceb586a2fee443da7baa4dfab6ae446)), closes [#23](https://github.com/barisaydinoglu/Detectizr/issues/23)
+* detect in-app browsers of social apps and Android WebView ([37304e6](https://github.com/barisaydinoglu/Detectizr/commit/37304e6bf3e5f2be68c522638f0b575f8bcc8f1e)), closes [#22](https://github.com/barisaydinoglu/Detectizr/issues/22)
+* detect iPadOS 13+ as an iPad ([a457d5f](https://github.com/barisaydinoglu/Detectizr/commit/a457d5f6cf89136bb725bf762b28e91dff545eeb)), closes [#24](https://github.com/barisaydinoglu/Detectizr/issues/24)
+* detect Opera on Chromium ([23742d1](https://github.com/barisaydinoglu/Detectizr/commit/23742d118e078c30bc304a9fb4cfc02e18fc3935)), closes [#34](https://github.com/barisaydinoglu/Detectizr/issues/34)
+* detect PlayStation 4, PlayStation 5 and Nintendo Switch as consoles ([dac8c6b](https://github.com/barisaydinoglu/Detectizr/commit/dac8c6b9daff0b63446a55a7509cd779b3ccce02))
+* detect Samsung Internet ([9def674](https://github.com/barisaydinoglu/Detectizr/commit/9def6740401bc7fe38d2e785aea34bc4f524b391)), closes [#57](https://github.com/barisaydinoglu/Detectizr/issues/57)
+* expose the version as Detectizr.version ([ed79de0](https://github.com/barisaydinoglu/Detectizr/commit/ed79de0179e21f74777569c2aa4bc86b1183a77d))
+
 ## [2.3.1](https://github.com/barisaydinoglu/Detectizr/compare/v2.3.0...v2.3.1) (2026-11-30)
 
 
