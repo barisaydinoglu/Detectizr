@@ -27,6 +27,17 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 			// option for enabling detection of common browser plugins
 			detectPlugins: true
 		},
+		// browsers built into social apps, detected by the tokens these apps add
+		inAppBrowsers = [{
+			name: "instagram",
+			pattern: /\binstagram\b/
+		}, {
+			name: "facebook",
+			pattern: /fban\/|fbav\/|fb_iab\//
+		}, {
+			name: "tiktok",
+			pattern: /tiktok|bytedancewebview|musical_ly/
+		}],
 		plugins2detect = [{
 			name: "adobereader",
 			substrs: ["Adobe", "Acrobat"],
@@ -544,6 +555,18 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 			} else if (is("mozilla/")) {
 				browser.engine = "gecko";
 			}
+			// in-app browser of a social app, and Android WebView ("wv")
+			for (i = 0, j = inAppBrowsers.length; i < j; i += 1) {
+				if (test(inAppBrowsers[i].pattern)) {
+					browser.app = inAppBrowsers[i].name;
+					addConditionalTest("inapp", true);
+					addConditionalTest(browser.app + "App", true);
+					break;
+				}
+			}
+			browser.webview = test(/;\s?wv\)/);
+			addConditionalTest("webview", browser.webview);
+
 			if (!!browser.name) {
 				addConditionalTest(browser.name, true);
 				if (!!browser.major) {
