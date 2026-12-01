@@ -72,6 +72,45 @@ Just remember to include Modernizr before Detectizr, and you're good to go!
 
 Licensed under MIT license.
 
+## When to use Detectizr
+
+Feature detection (Modernizr, `@supports`) and media queries should be your first choice. Detectizr is for the cases they cannot answer: when you need to know *which* device, operating system or browser it is, not what it supports. Real examples:
+
+* **Platform conventions.** Show `⌘` or `Ctrl` in keyboard shortcuts, the right download button for macOS, Windows or Linux, or the App Store badge on iOS and Google Play on Android. Every platform supports the feature; they just do it differently.
+
+  ```js
+  var mod = Detectizr.os.name === "mac os" || Detectizr.os.name === "ios" ? "⌘" : "Ctrl";
+  ```
+
+* **Add to Home Screen.** Android browsers fire `beforeinstallprompt`, so you can offer an install button there. Safari on iOS never fires it, and the absence of an event cannot be detected. On `.ios`, show the "Share → Add to Home Screen" instructions instead.
+
+* **In-app browsers.** Links opened inside Instagram, Facebook or TikTok load in an embedded browser. Google sign-in refuses to run there (`disallowed_useragent`), and downloads and payments often fail. Detect it and ask the user to open the page in their browser:
+
+  ```js
+  if (Detectizr.browser.app) { // "instagram", "facebook" or "tiktok"
+    showOpenInBrowserHint();
+  }
+  ```
+
+  The `inapp` and `webview` classes let you do the same in CSS.
+
+* **Engine bugs no feature test can see.** Safari on iOS zooms into any form field whose font size is below 16px when it gets focus; `.ios input, .ios select, .ios textarea { font-size: 16px; }` stops it. An older example is Safari 6.0 crashing when `calc()` and a `transition` are used on the same element ([WebKit bug 100568](https://bugs.webkit.org/show_bug.cgi?id=100568)), which only browser sniffing could work around.
+
+* **TVs and game consoles.** They are big screens without touch and usually without a mouse, so media queries can mistake them for a desktop. On `.tv`, make focus outlines larger and keep everything reachable with the arrow keys of a remote.
+
+* **Heavy effects on phones.** Phones support CSS animations and WebGL, but full-page transforms or a 3D hero can still stutter on them. Skip initialising heavy scripts with `if (!Modernizr.desktop)`, and combine it with `prefers-reduced-motion`.
+
+* **Bug reports and support.** Put `Detectizr.device`, `Detectizr.os` and `Detectizr.browser` into a support form or error log, so you know where a problem happened without asking.
+
+Use something else for:
+
+* **whether a feature works:** Modernizr or `@supports`
+* **layout:** media queries on width and height
+* **hover styles:** `@media (hover: hover)`. It keeps hover on touch-screen laptops and turns it off on tablets, which device classes cannot tell apart.
+* **security or access control:** never, a user agent can be changed by anyone
+
+Have another real case? [Open an issue](https://github.com/barisaydinoglu/Detectizr/issues/new) and it can be added here.
+
 ## Note for Modernizr 3.x
 
 You will need to have a build of Modernizr with the addTest (Modernizr.addTest()) option.
