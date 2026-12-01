@@ -32,7 +32,7 @@ Load Detectizr after Modernizr.
 
 <!-- x-release-please-start-version -->
 ```html
-<script src="https://cdn.jsdelivr.net/gh/barisaydinoglu/Detectizr@2.4.0/dist/detectizr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/barisaydinoglu/Detectizr@2.4.1/dist/detectizr.min.js"></script>
 ```
 <!-- x-release-please-end -->
 
