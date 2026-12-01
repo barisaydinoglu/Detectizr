@@ -44,8 +44,6 @@ The version above is updated with every release. To always get the newest 2.x re
 npm install detectizr
 ```
 
-> The npm package is currently at 2.2.0 (2015) while its ownership is being transferred. Use the CDN link above, or download the files from the [latest release](https://github.com/barisaydinoglu/Detectizr/releases/latest), to get the latest version.
-
 **Download**
 
 Every [GitHub release](https://github.com/barisaydinoglu/Detectizr/releases) has `detectizr.js`, `detectizr.min.js` and its source map attached.
