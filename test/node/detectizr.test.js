@@ -5,6 +5,7 @@ var env = require("./env");
 var load = env.load;
 var detectUA = env.detectUA;
 var htmlClasses = env.htmlClasses;
+var wait = env.wait;
 
 /**
  * Runs detection for a user agent in a fresh window and returns Detectizr.
@@ -760,6 +761,155 @@ QUnit.module("plugins", function() {
 
 	QUnit.test("detectPlugins:false", function(assert) {
 		assert.strictEqual(run(UA, { detectPlugins: false }).browser.plugins, undefined);
+	});
+});
+
+QUnit.module("User-Agent Client Hints", function() {
+	var WIN = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+	var ANDROID = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+	var MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+	function hinted(ua, uaData, settings) {
+		var w = load({ ua: ua, uaData: uaData, modernizr: true });
+		if (settings) {
+			w.Detectizr.detect(settings);
+		}
+		return wait(w, 5).then(function() {
+			return w;
+		});
+	}
+
+	QUnit.test("Windows 11 from platformVersion 13+", function(assert) {
+		var data = { platform: "Windows", hints: { platformVersion: "15.0.0", bitness: "64" } };
+		return hinted(WIN, data).then(function(w) {
+			var classes = htmlClasses(w);
+			assert.strictEqual(w.Detectizr.os.version, "11");
+			assert.ok(classes.indexOf("windows11") !== -1, "windows11 class");
+			assert.ok(classes.indexOf("windows10") === -1, "windows10 class removed");
+			assert.strictEqual(w.Detectizr.os.addressRegisterSize, "64bit");
+			assert.strictEqual(data.calls, 1, "asked once");
+		});
+	});
+
+	QUnit.test("Windows 10 from platformVersion 1-12, older Windows keeps the UA version", function(assert) {
+		return hinted(WIN, { platform: "Windows", hints: { platformVersion: "10.0.0" } }).then(function(w) {
+			assert.strictEqual(w.Detectizr.os.version, "10");
+			return hinted("Mozilla/5.0 (Windows NT 6.1; WOW64) Chrome/109.0.0.0 Safari/537.36",
+				{ platform: "Windows", hints: { platformVersion: "0.1.0" } });
+		}).then(function(w) {
+			assert.strictEqual(w.Detectizr.os.version, "7");
+			return hinted("Mozilla/5.0 (Windows NT 6.3; Win64; x64) Chrome/109.0.0.0 Safari/537.36",
+				{ platform: "Windows", hints: { platformVersion: "0.0.0" } });
+		}).then(function(w) {
+			assert.strictEqual(w.Detectizr.os.version, "8.1", "Windows 8.1 is not touched");
+			return hinted(WIN, { platform: "Windows", hints: {} });
+		}).then(function(w) {
+			assert.strictEqual(w.Detectizr.os.version, "10", "no platformVersion");
+		});
+	});
+
+	QUnit.test("Android version and 32 bit from the hints", function(assert) {
+		return hinted(ANDROID, { platform: "Android", mobile: true, hints: { platformVersion: "14.0.0", bitness: "32" } }).then(function(w) {
+			assert.strictEqual(w.Detectizr.os.major, "14");
+			assert.ok(htmlClasses(w).indexOf("android14") !== -1, "android14 class");
+			assert.ok(htmlClasses(w).indexOf("android10") === -1, "frozen android10 class removed");
+			assert.strictEqual(w.Detectizr.os.addressRegisterSize, "32bit");
+		});
+	});
+
+	QUnit.test("Android phone or tablet from the mobile hint", function(assert) {
+		var phone = load({ ua: ANDROID, uaData: { platform: "Android", mobile: true, hints: {} } });
+		var tablet = load({ ua: ANDROID + " Mobile", uaData: { platform: "Android", mobile: false, hints: {} } });
+		assert.strictEqual(phone.Detectizr.device.type, "mobile", "phone without Mobile token");
+		assert.strictEqual(tablet.Detectizr.device.type, "tablet", "tablet with Mobile token");
+		var emulated = load({ ua: ANDROID + " Mobile", uaData: { platform: "", mobile: false, hints: {} } });
+		assert.strictEqual(emulated.Detectizr.device.type, "mobile", "hints of another platform (emulation) ignored");
+	});
+
+	QUnit.test("macOS version from the hints", function(assert) {
+		return hinted(MAC, { platform: "macOS", hints: { platformVersion: "14.5.0" } }).then(function(w) {
+			assert.strictEqual(w.Detectizr.os.major, "14");
+			assert.strictEqual(w.Detectizr.os.minor, "5");
+			assert.strictEqual(w.Detectizr.os.patch, "0");
+			assert.deepEqual(Object.keys(w.Detectizr.os).sort(),
+				["addressRegisterSize", "major", "minor", "name", "patch", "version"], "same fields as before");
+		});
+	});
+
+	QUnit.test("hints for another platform, or empty, are ignored", function(assert) {
+		return hinted(MAC, { platform: "Windows", hints: { platformVersion: "15.0.0" } }).then(function(w) {
+			assert.strictEqual(w.Detectizr.os.major, "10");
+			return hinted(ANDROID, { platform: "Android", mobile: true, hints: { platformVersion: "" } });
+		}).then(function(w) {
+			assert.strictEqual(w.Detectizr.os.major, "10");
+		});
+	});
+
+	QUnit.test("a refused or failing request keeps the user agent result", function(assert) {
+		var rejected = { platform: "Windows", hints: "reject" };
+		var thrown = { platform: "Windows", hints: "throw" };
+		return hinted(WIN, rejected).then(function(w) {
+			assert.strictEqual(w.Detectizr.os.version, "10");
+			w.Detectizr.detect();
+			assert.strictEqual(rejected.calls, 1, "not asked again");
+			return hinted(WIN, thrown);
+		}).then(function(w) {
+			assert.strictEqual(w.Detectizr.os.version, "10");
+		});
+	});
+
+	QUnit.test("not used for another user agent, or with detectClientHints:false", function(assert) {
+		var w = load({ ua: WIN, uaData: { platform: "Windows", mobile: true, hints: { platformVersion: "15.0.0" } } });
+		return wait(w, 5).then(function() {
+			w.Detectizr.browser = { userAgent: ANDROID.toLowerCase() };
+			w.Detectizr.detect();
+			assert.strictEqual(w.Detectizr.os.major, "10", "android from the UA");
+			assert.strictEqual(w.Detectizr.device.type, "tablet", "mobile hint not applied");
+			w.Detectizr.init();
+			assert.strictEqual(w.Detectizr.os.version, "11", "cached hints for the real UA");
+			w.Detectizr.detect({ detectClientHints: false });
+			assert.strictEqual(w.Detectizr.os.version, "10", "disabled");
+		});
+	});
+
+	QUnit.test("onChange listeners run when the hints arrive, with the same settings", function(assert) {
+		var w = load({ ua: WIN, uaData: { platform: "Windows", hints: { platformVersion: "15.0.0" } }, modernizr: true });
+		var calls = [];
+		w.Detectizr.onChange(function(d) {
+			calls.push(d.os.version);
+		});
+		w.Detectizr.onChange("not a function");
+		w.Detectizr.detect({ detectPlugins: false });
+		return wait(w, 5).then(function() {
+			assert.deepEqual(calls, ["11"]);
+			assert.strictEqual(w.Detectizr.browser.plugins, undefined, "last settings reused");
+		});
+	});
+
+	QUnit.test("without userAgentData nothing is requested", function(assert) {
+		var w = load({ ua: WIN });
+		assert.strictEqual(w.Detectizr.os.version, "10");
+		assert.strictEqual(w.Detectizr.os.addressRegisterSize, "64bit", "from the user agent");
+	});
+});
+
+QUnit.module("onChange", function() {
+	QUnit.test("runs when the orientation changes, not on every resize", function(assert) {
+		var w = load({ ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) Mobile/15E148", width: 400, height: 800 });
+		var count = 0;
+		w.Detectizr.onChange(function() {
+			count += 1;
+		});
+		w.dispatchEvent(new w.Event("resize"));
+		return wait(w, 30).then(function() {
+			assert.strictEqual(count, 0, "same orientation");
+			Object.defineProperty(w, "innerWidth", { value: 900, configurable: true });
+			w.dispatchEvent(new w.Event("resize"));
+			return wait(w, 30);
+		}).then(function() {
+			assert.strictEqual(count, 1, "landscape");
+			assert.strictEqual(w.Detectizr.device.orientation, "landscape");
+		});
 	});
 });
 
