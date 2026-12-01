@@ -1,11 +1,11 @@
 /*!
- * Detectizr v2.4.1
+ * Detectizr v2.5.0
  * http://barisaydinoglu.github.com/Detectizr/
  *
  * Written by Baris Aydinoglu (http://baris.aydinoglu.info) - Copyright 2012
  * Released under the MIT license
  *
- * Date: 2026-12-01T00:42Z
+ * Date: 2026-12-01T08:47Z
  */
 window.Detectizr = (function(window, navigator, document, undefined) {
 	var Detectizr = {},
@@ -25,7 +25,9 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 			// option for enabling detection of browser type and version
 			detectBrowser: true,
 			// option for enabling detection of common browser plugins
-			detectPlugins: true
+			detectPlugins: true,
+			// option for refining the result with User-Agent Client Hints (Chromium browsers)
+			detectClientHints: true
 		},
 		// browsers built into social apps, detected by the tokens these apps add
 		inAppBrowsers = [{
@@ -68,7 +70,12 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		oldOrientation,
 		listeningToResize = false,
 		// features this detection added, so a later detect() can remove stale ones
-		currentFeatures = [];
+		currentFeatures = [],
+		// User-Agent Client Hints: the high entropy values, once they have arrived
+		clientHints = null,
+		clientHintsRequested = false,
+		lastSettings,
+		changeListeners = [];
 
 	// Create Global "extend" method, so Detectizr does not need jQuery.extend
 	function extend(obj, extObj) {
@@ -203,10 +210,73 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		}
 	}
 
+	function notifyChange() {
+		var i;
+		for (i = 0; i < changeListeners.length; i += 1) {
+			changeListeners[i](Detectizr);
+		}
+	}
+
 	function checkOrientation() {
 		//timeout wrapper points with doResizeCode as callback
 		window.clearTimeout(resizeTimeoutId);
-		resizeTimeoutId = window.setTimeout(updateOrientation, 10);
+		resizeTimeoutId = window.setTimeout(function() {
+			var before = Detectizr.device.orientation;
+			updateOrientation();
+			if (before !== Detectizr.device.orientation) {
+				notifyChange();
+			}
+		}, 10);
+	}
+
+	// the user agent this page really runs in, as init() reads it
+	function realUserAgent() {
+		return (navigator.userAgent || navigator.vendor || window.opera || "").toLowerCase();
+	}
+
+	// Client Hints describe the real browser: use them only when detecting its own user agent
+	function canUseClientHints() {
+		return options.detectClientHints && !!navigator.userAgentData &&
+			Detectizr.browser.userAgent === realUserAgent();
+	}
+
+	// ask once for the high entropy hints, and detect again when they arrive
+	function requestClientHints() {
+		clientHintsRequested = true;
+		try {
+			navigator.userAgentData.getHighEntropyValues(["platformVersion", "bitness"]).then(function(values) {
+				clientHints = values;
+				detect(lastSettings);
+				notifyChange();
+			}, function() {
+				// refused (Permissions-Policy) or failed: the user agent result stays
+			});
+		} catch (e) {
+			// not available: the user agent result stays
+		}
+	}
+
+	// refine the operating system with the high entropy hints (versions frozen in the user agent)
+	function refineOS(os) {
+		var hints = clientHints,
+			platform = navigator.userAgentData.platform,
+			major;
+		if (!hints) {
+			if (!clientHintsRequested) {
+				requestClientHints();
+			}
+			return;
+		}
+		major = parseInt(hints.platformVersion, 10);
+		if (os.name === "windows" && platform === "Windows" && major > 0) {
+			// platformVersion 13 and up is Windows 11, 1 to 12 is Windows 10, 0 is older
+			setVersion(os, major >= 13 ? "11" : "10");
+		} else if (((os.name === "android" && platform === "Android") || (os.name === "mac os" && platform === "macOS")) && !!hints.platformVersion) {
+			setVersion(os, hints.platformVersion);
+		}
+		if (!!hints.bitness) {
+			os.addressRegisterSize = hints.bitness + "bit";
+		}
 	}
 
 	function detectPlugin(substrs) {
@@ -248,6 +318,7 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		currentFeatures = [];
 
 		// settings apply to this call only
+		lastSettings = opt;
 		options = extend({}, defaults, opt || {});
 
 		// Screen and OS detection read the device, plugin detection writes to the
@@ -343,6 +414,10 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 						device.type = deviceTypes[2];
 					}
 				}
+			}
+			if (device.model === "android" && canUseClientHints() && navigator.userAgentData.platform === "Android") {
+				// Android phone or tablet, from the "mobile" client hint
+				device.type = navigator.userAgentData.mobile ? deviceTypes[2] : deviceTypes[1];
 			}
 			for (i = 0, j = deviceTypes.length; i < j; i += 1) {
 				addConditionalTest(deviceTypes[i], (device.type === deviceTypes[i]));
@@ -464,6 +539,14 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 					os.name = "bsd";
 				}
 			}
+			if (test(/\sx64|\sx86|\swin64|\swow64|\samd64/)) {
+				os.addressRegisterSize = "64bit";
+			} else {
+				os.addressRegisterSize = "32bit";
+			}
+			if (canUseClientHints()) {
+				refineOS(os);
+			}
 			if (!!os.name) {
 				// "mac os" becomes "macOs", like its version classes, not "mac" and "os"
 				addConditionalTest(toCamel(os.name), true);
@@ -473,11 +556,6 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 						addVersionTest(os.name, os.major, os.minor);
 					}
 				}
-			}
-			if (test(/\sx64|\sx86|\swin64|\swow64|\samd64/)) {
-				os.addressRegisterSize = "64bit";
-			} else {
-				os.addressRegisterSize = "32bit";
 			}
 			addConditionalTest(os.addressRegisterSize, true);
 		}
@@ -614,13 +692,20 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		}
 	}
 	// replaced with the release version when dist/ is built
-	Detectizr.version = "2.4.1";
+	Detectizr.version = "2.5.0";
 	Detectizr.detect = function(settings) {
 		return detect(settings);
 	};
+	// called with Detectizr whenever the result changes after detect(): when Client Hints
+	// arrive, or when the orientation of a phone or tablet changes
+	Detectizr.onChange = function(listener) {
+		if (typeof listener === "function") {
+			changeListeners.push(listener);
+		}
+	};
 	Detectizr.init = function() {
 		Detectizr.browser = {
-			userAgent: (navigator.userAgent || navigator.vendor || window.opera || "").toLowerCase()
+			userAgent: realUserAgent()
 		};
 		Detectizr.detect();
 	};
