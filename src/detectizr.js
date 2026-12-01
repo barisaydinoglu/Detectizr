@@ -79,7 +79,7 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 			}
 		} else {
 			for (i in extObj) {
-				if (extObj.hasOwnProperty(i)) {
+				if (extObj.hasOwnProperty(i) && i !== "__proto__" && i !== "constructor" && i !== "prototype") {
 					obj[i] = extObj[i];
 				}
 			}
