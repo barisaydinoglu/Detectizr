@@ -228,6 +228,17 @@ QUnit.module("device type", function() {
 		assert.ok(classes.indexOf("chrome131") !== -1);
 	});
 
+	QUnit.test("an operating system name with a space becomes one class", function(assert) {
+		var w = load();
+		detectUA(w, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/17.1 Safari/605.1.15");
+		var classes = htmlClasses(w);
+		assert.strictEqual(w.Detectizr.os.name, "mac os", "the object keeps the name");
+		assert.ok(classes.indexOf("macOs") !== -1, "macOs class, like macOs10");
+		assert.ok(classes.indexOf("macOs10_15") !== -1, "version class unchanged");
+		assert.ok(classes.indexOf("os") === -1, "no stray os class");
+		assert.ok(classes.indexOf("mac os") === -1, "no name with a space");
+	});
+
 	QUnit.test("features are removed whatever case Modernizr stored them in", function(assert) {
 		var w = load();
 		w.Modernizr.addTest = function(feature, test) {

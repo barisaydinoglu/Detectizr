@@ -465,7 +465,8 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 				}
 			}
 			if (!!os.name) {
-				addConditionalTest(os.name, true);
+				// "mac os" becomes "macOs", like its version classes, not "mac" and "os"
+				addConditionalTest(toCamel(os.name), true);
 				if (!!os.major) {
 					addVersionTest(os.name, os.major);
 					if (!!os.minor) {
