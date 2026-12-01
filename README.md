@@ -57,7 +57,7 @@ If Modernizr is loaded later, call `Detectizr.detect()` once it is there to add 
 
 **Download**
 
-Every [GitHub release](https://github.com/barisaydinoglu/Detectizr/releases) has `detectizr.js`, `detectizr.min.js` and its source map attached.
+Download `detectizr.js`, `detectizr.min.js` and its source map from [jsDelivr](https://cdn.jsdelivr.net/npm/detectizr@2/dist/).
 
 ## Sample Usage
 
@@ -154,7 +154,7 @@ npm run test:node  # Node tests only; coverage report in ./coverage
 
 ### Releasing
 
-Releases are automated with [release-please](https://github.com/googleapis/release-please). Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat: ...`, `fix: ...`); release-please keeps a release pull request up to date with the next version, the changelog and a fresh `dist/`. Merging that pull request tags the release, publishes the GitHub release and attaches the dist files.
+Releases are automated with [release-please](https://github.com/googleapis/release-please). Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat: ...`, `fix: ...`); release-please keeps a release pull request up to date with the next version, the changelog and a fresh `dist/`. Merging that pull request tags the release, publishes the GitHub release and publishes the package to npm.
 
 ## Other interesting projects
 
