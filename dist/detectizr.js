@@ -1,11 +1,11 @@
 /*!
- * Detectizr v2.4.0
+ * Detectizr v2.4.1
  * http://barisaydinoglu.github.com/Detectizr/
  *
  * Written by Baris Aydinoglu (http://baris.aydinoglu.info) - Copyright 2012
  * Released under the MIT license
  *
- * Date: 2026-11-30T23:27Z
+ * Date: 2026-12-01T00:42Z
  */
 window.Detectizr = (function(window, navigator, document, undefined) {
 	var Detectizr = {},
@@ -465,7 +465,8 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 				}
 			}
 			if (!!os.name) {
-				addConditionalTest(os.name, true);
+				// "mac os" becomes "macOs", like its version classes, not "mac" and "os"
+				addConditionalTest(toCamel(os.name), true);
 				if (!!os.major) {
 					addVersionTest(os.name, os.major);
 					if (!!os.minor) {
@@ -613,7 +614,7 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		}
 	}
 	// replaced with the release version when dist/ is built
-	Detectizr.version = "2.4.0";
+	Detectizr.version = "2.4.1";
 	Detectizr.detect = function(settings) {
 		return detect(settings);
 	};
