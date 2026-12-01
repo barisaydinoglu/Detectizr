@@ -8,8 +8,9 @@ name: Release
 #    rebuilds dist/ on that PR branch, tests it, commits it and only then marks the PR
 #    ready for review, so dist/ only ever changes in release commits and a release
 #    never ships an old dist/.
-# 4. Merging the release PR tags vX.Y.Z, creates the GitHub release and attaches dist
-#    files built from the tag. npm publishing runs only when the NPM_PUBLISH repository variable is "true".
+# 4. Merging the release PR tags vX.Y.Z, creates the GitHub release and publishes the
+#    package to npm (when the NPM_PUBLISH repository variable is "true"), with dist built
+#    from the tag. jsDelivr serves the files from npm and from the tag.
 
 on:
   push:
@@ -80,41 +81,9 @@ jobs:
       - name: Mark the release PR ready to merge
         run: gh pr ready "${{ steps.pr.outputs.branch }}" --repo "$GITHUB_REPOSITORY"
 
-  assets:
-    needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
-    runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.release-please.outputs.tag_name }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-        env:
-          PUPPETEER_SKIP_DOWNLOAD: "true"
-      # build from the tag, so the attached files always match the released version
-      # even if the dist/ committed in the release PR is out of date
-      - name: Build dist from the tag
-        run: |
-          npx grunt dev
-          npm run test:dist
-          if ! git diff --quiet -- dist; then
-            echo "::warning::dist/ committed for ${{ needs.release-please.outputs.tag_name }} is out of date; the attached files are built from the tag"
-          fi
-      - name: Attach dist files to the GitHub release
-        run: |
-          gh release upload "${{ needs.release-please.outputs.tag_name }}" \
-            dist/detectizr.js dist/detectizr.min.js dist/detectizr.min.map --clobber
-
   npm:
     needs: release-please
-    # Disabled until the npm package ownership is sorted out:
-    # set the repository variable NPM_PUBLISH=true and configure npm trusted publishing.
+    # Uses npm trusted publishing (OIDC); the NPM_PUBLISH repository variable is the switch.
     if: needs.release-please.outputs.release_created == 'true' && vars.NPM_PUBLISH == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -132,5 +101,13 @@ jobs:
       - run: npm ci
         env:
           PUPPETEER_SKIP_DOWNLOAD: "true"
-      - run: npm run test:dist
+      # build from the tag, so the package always matches the released version, even if
+      # the dist/ committed in the release PR is out of date
+      - name: Build dist from the tag
+        run: |
+          npx grunt dev
+          npm run test:dist
+          if ! git diff --quiet -- dist; then
+            echo "::warning::dist/ committed for ${{ needs.release-please.outputs.tag_name }} is out of date; npm gets dist built from the tag"
+          fi
       - run: npm publish --provenance --access public
