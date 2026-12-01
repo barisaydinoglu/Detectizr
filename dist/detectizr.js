@@ -1,13 +1,26 @@
 /*!
- * Detectizr v2.5.0
+ * Detectizr v2.5.1
  * http://barisaydinoglu.github.com/Detectizr/
  *
  * Written by Baris Aydinoglu (http://baris.aydinoglu.info) - Copyright 2012
  * Released under the MIT license
  *
- * Date: 2026-12-01T08:47Z
+ * Date: 2026-12-01T10:28Z
  */
-window.Detectizr = (function(window, navigator, document, undefined) {
+(function(root, factory) {
+	var Detectizr = factory(root, root.navigator, root.document);
+	// CommonJS (webpack, Vite, Browserify, Node) or AMD; the global stays for <script> users
+	if (typeof module === "object" && module && module.exports) {
+		module.exports = Detectizr;
+	} else if (typeof define === "function" && define.amd) {
+		define("detectizr", [], function() {
+			return Detectizr;
+		});
+	}
+	if (root.document) {
+		root.Detectizr = Detectizr;
+	}
+}(typeof window !== "undefined" ? window : typeof globalThis !== "undefined" ? globalThis : this, function(window, navigator, document, undefined) {
 	var Detectizr = {},
 		Modernizr = window.Modernizr,
 		deviceTypes = ["tv", "tablet", "mobile", "desktop"],
@@ -65,7 +78,8 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		}],
 		options = defaults,
 		rclass = /[\t\r\n]/g,
-		docElement = document.documentElement,
+		// no document when the module is loaded on a server
+		docElement = document && document.documentElement,
 		resizeTimeoutId,
 		oldOrientation,
 		listeningToResize = false,
@@ -315,6 +329,11 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		var i, j, device, os, browser, plugin2detect, pluginFound,
 			previousFeatures = currentFeatures;
 
+		if (!document) {
+			return;
+		}
+		// read Modernizr on every call: a bundler may load it after Detectizr
+		Modernizr = window.Modernizr;
 		currentFeatures = [];
 
 		// settings apply to this call only
@@ -539,7 +558,8 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 					os.name = "bsd";
 				}
 			}
-			if (test(/\sx64|\sx86|\swin64|\swow64|\samd64/)) {
+			// macOS has been 64-bit only since 10.15, and its user agent never says so
+			if (test(/\sx64|\sx86|\swin64|\swow64|\samd64/) || (os.name === "mac os" && !test(/ppc|powerpc/))) {
 				os.addressRegisterSize = "64bit";
 			} else {
 				os.addressRegisterSize = "32bit";
@@ -692,7 +712,7 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		}
 	}
 	// replaced with the release version when dist/ is built
-	Detectizr.version = "2.5.0";
+	Detectizr.version = "2.5.1";
 	Detectizr.detect = function(settings) {
 		return detect(settings);
 	};
@@ -704,6 +724,9 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		}
 	};
 	Detectizr.init = function() {
+		if (!document) {
+			return;
+		}
 		Detectizr.browser = {
 			userAgent: realUserAgent()
 		};
@@ -712,5 +735,5 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 	Detectizr.init();
 
 	return Detectizr;
-}(this, this.navigator, this.document));
+}));
 
