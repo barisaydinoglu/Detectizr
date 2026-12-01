@@ -19,7 +19,7 @@ module.exports = function(grunt) {
 						return gzip.zip(contents, {}).length;
 					}
 				},
-				cache: "dist/.sizecache.json"
+				cache: ".sizecache.json"
 			}
 		},
 		build: {
