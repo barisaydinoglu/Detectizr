@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.0](https://github.com/barisaydinoglu/Detectizr/compare/v2.4.1...v2.5.0) (2026-12-01)
+
+
+### Added
+
+* refine detection with User-Agent Client Hints ([d77fe09](https://github.com/barisaydinoglu/Detectizr/commit/d77fe0930d2f84b7f67b2cdff925fec79ff7adb4)), closes [#35](https://github.com/barisaydinoglu/Detectizr/issues/35)
+
 ## [2.4.1](https://github.com/barisaydinoglu/Detectizr/compare/v2.4.0...v2.4.1) (2026-12-01)
 
 
