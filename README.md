@@ -68,6 +68,23 @@ Using it is a simple matter, illustrated in the following excerpt:
 ```
 Just remember to include Modernizr before Detectizr, and you're good to go!
 
+### User-Agent Client Hints
+
+Chromium browsers (Chrome, Edge, Opera, Samsung Internet) freeze parts of their user agent: Windows 11 reports itself as Windows 10, and Android always reads "Android 10; K". Where [User-Agent Client Hints](https://developer.mozilla.org/docs/Web/API/User-Agent_Client_Hints_API) are available (secure contexts only), Detectizr uses them to correct the result:
+
+* Android phone or tablet, from the `mobile` hint, right away
+* Windows 11, the Android and macOS versions, and `32bit`/`64bit`, a few milliseconds later. The results use the same fields as before (`os.version`, `os.major`, `os.minor`, `os.patch`, `os.addressRegisterSize`); nothing new is added
+
+`detect()` stays synchronous: classes are written from the user agent first and updated when the hints arrive. To react to that update (or to an orientation change), register a listener:
+
+```js
+Detectizr.onChange(function (detectizr) {
+  console.log(detectizr.os.name, detectizr.os.version);
+});
+```
+
+Hints describe the real browser, so they are not used when `Detectizr.browser.userAgent` was set to another user agent. Turn them off with `Detectizr.detect({detectClientHints: false})`.
+
 Licensed under MIT license.
 
 ## When to use Detectizr

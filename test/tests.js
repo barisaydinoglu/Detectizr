@@ -77,6 +77,22 @@ QUnit.test("switching between macOS and another system does not pile up classes"
 	assert.notOk(/(^|\s)os(\s|$)/.test(first), "no stray os class");
 });
 
+QUnit.test("User-Agent Client Hints refine the real browser", function(assert) {
+	if (!navigator.userAgentData) {
+		assert.expect(0);
+		return;
+	}
+	return navigator.userAgentData.getHighEntropyValues(["bitness"]).then(function(hints) {
+		// the hints asked for at page load have arrived by now
+		Detectizr.init();
+		assert.strictEqual(Detectizr.os.architecture, undefined, "no new fields");
+		if (hints.bitness) {
+			assert.strictEqual(Detectizr.os.addressRegisterSize, hints.bitness + "bit", "bitness");
+			assert.ok((" " + document.documentElement.className + " ").indexOf(" " + hints.bitness + "bit ") !== -1, "bitness class");
+		}
+	});
+});
+
 QUnit.module("useragent");
 
 userAgentsToTest.forEach(function(useragent2test) {

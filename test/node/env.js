@@ -76,6 +76,9 @@ function defineValue(obj, name, value) {
  * @param {number} [opts.height] window.innerHeight
  * @param {boolean} [opts.noAddEventListener] simulate IE8 (no window.addEventListener)
  * @param {number} [opts.documentMode] document.documentMode
+ * @param {Object} [opts.uaData] navigator.userAgentData: {mobile, platform, hints}; hints is the
+ *   object getHighEntropyValues() resolves with, "reject" rejects, "throw" throws.
+ *   The calls are counted in uaData.calls.
  * @returns {Window}
  */
 function load(opts) {
@@ -104,6 +107,22 @@ function load(opts) {
 	}
 	if ("plugins" in opts) {
 		defineValue(nav, "plugins", opts.plugins);
+	}
+	if (opts.uaData) {
+		opts.uaData.calls = 0;
+		defineValue(nav, "userAgentData", {
+			mobile: !!opts.uaData.mobile,
+			platform: opts.uaData.platform,
+			getHighEntropyValues: function() {
+				opts.uaData.calls += 1;
+				if (opts.uaData.hints === "throw") {
+					throw new Error("not allowed");
+				}
+				return opts.uaData.hints === "reject" ?
+					win.Promise.reject(new Error("blocked")) :
+					win.Promise.resolve(opts.uaData.hints);
+			}
+		});
 	}
 	if ("maxTouchPoints" in opts) {
 		defineValue(nav, "maxTouchPoints", opts.maxTouchPoints);
