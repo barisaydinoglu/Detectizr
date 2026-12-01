@@ -4,10 +4,12 @@ name: Release
 # 1. Conventional commits (feat:, fix:, ...) land on master.
 # 2. release-please opens/updates a "chore(master): release x.y.z" PR that bumps
 #    package.json and CHANGELOG.md.
-# 3. The `dist` job below rebuilds dist/ on that PR branch, tests it and commits it,
-#    so dist/ only ever changes in release commits.
-# 4. Merging the release PR tags vX.Y.Z, creates the GitHub release and attaches the
-#    dist files. npm publishing runs only when the NPM_PUBLISH repository variable is "true".
+# 3. The release PR opens as a draft, so it cannot be merged yet. The `dist` job below
+#    rebuilds dist/ on that PR branch, tests it, commits it and only then marks the PR
+#    ready for review, so dist/ only ever changes in release commits and a release
+#    never ships an old dist/.
+# 4. Merging the release PR tags vX.Y.Z, creates the GitHub release and attaches dist
+#    files built from the tag. npm publishing runs only when the NPM_PUBLISH repository variable is "true".
 
 on:
   push:
@@ -49,6 +51,10 @@ jobs:
             --json headRefName --jq '.[0].headRefName')
           if [ -z "$branch" ]; then echo "No open release PR"; exit 1; fi
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
+      # release-please may have just reset the branch: keep the PR unmergeable until
+      # dist/ is rebuilt for this version
+      - name: Mark the release PR as a draft
+        run: gh pr ready --undo "${{ steps.pr.outputs.branch }}" --repo "$GITHUB_REPOSITORY" || true
       - uses: actions/checkout@v7
         with:
           ref: ${{ steps.pr.outputs.branch }}
@@ -71,6 +77,8 @@ jobs:
           git add dist
           git commit -m "build: dist for $(node -p 'require("./package.json").version')"
           git push origin "HEAD:${{ steps.pr.outputs.branch }}"
+      - name: Mark the release PR ready to merge
+        run: gh pr ready "${{ steps.pr.outputs.branch }}" --repo "$GITHUB_REPOSITORY"
 
   assets:
     needs: release-please
@@ -82,6 +90,22 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.release-please.outputs.tag_name }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+      # build from the tag, so the attached files always match the released version
+      # even if the dist/ committed in the release PR is out of date
+      - name: Build dist from the tag
+        run: |
+          npx grunt dev
+          npm run test:dist
+          if ! git diff --quiet -- dist; then
+            echo "::warning::dist/ committed for ${{ needs.release-please.outputs.tag_name }} is out of date; the attached files are built from the tag"
+          fi
       - name: Attach dist files to the GitHub release
         run: |
           gh release upload "${{ needs.release-please.outputs.tag_name }}" \

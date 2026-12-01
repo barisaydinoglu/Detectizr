@@ -3,6 +3,7 @@
   "bootstrap-sha": "b2d7326de7802829698bed4bd5253301f92d509d",
   "include-component-in-tag": false,
   "include-v-in-tag": true,
+  "draft-pull-request": true,
   "packages": {
     ".": {
       "release-type": "node",
