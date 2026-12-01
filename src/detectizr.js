@@ -7,7 +7,20 @@
  *
  * Date: @DATE
  */
-window.Detectizr = (function(window, navigator, document, undefined) {
+(function(root, factory) {
+	var Detectizr = factory(root, root.navigator, root.document);
+	// CommonJS (webpack, Vite, Browserify, Node) or AMD; the global stays for <script> users
+	if (typeof module === "object" && module && module.exports) {
+		module.exports = Detectizr;
+	} else if (typeof define === "function" && define.amd) {
+		define("detectizr", [], function() {
+			return Detectizr;
+		});
+	}
+	if (root.document) {
+		root.Detectizr = Detectizr;
+	}
+}(typeof window !== "undefined" ? window : typeof globalThis !== "undefined" ? globalThis : this, function(window, navigator, document, undefined) {
 	var Detectizr = {},
 		Modernizr = window.Modernizr,
 		deviceTypes = ["tv", "tablet", "mobile", "desktop"],
@@ -65,7 +78,8 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		}],
 		options = defaults,
 		rclass = /[\t\r\n]/g,
-		docElement = document.documentElement,
+		// no document when the module is loaded on a server
+		docElement = document && document.documentElement,
 		resizeTimeoutId,
 		oldOrientation,
 		listeningToResize = false,
@@ -315,6 +329,11 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		var i, j, device, os, browser, plugin2detect, pluginFound,
 			previousFeatures = currentFeatures;
 
+		if (!document) {
+			return;
+		}
+		// read Modernizr on every call: a bundler may load it after Detectizr
+		Modernizr = window.Modernizr;
 		currentFeatures = [];
 
 		// settings apply to this call only
@@ -704,6 +723,9 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 		}
 	};
 	Detectizr.init = function() {
+		if (!document) {
+			return;
+		}
 		Detectizr.browser = {
 			userAgent: realUserAgent()
 		};
@@ -712,4 +734,4 @@ window.Detectizr = (function(window, navigator, document, undefined) {
 	Detectizr.init();
 
 	return Detectizr;
-}(this, this.navigator, this.document));
+}));

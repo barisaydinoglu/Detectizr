@@ -913,6 +913,54 @@ QUnit.module("onChange", function() {
 	});
 });
 
+QUnit.module("module loading", function() {
+	var MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0.0.0 Safari/537.36";
+
+	QUnit.test("CommonJS, as in webpack, Vite or Browserify (#54)", function(assert) {
+		var w = load({ ua: MAC, module: "cjs" });
+		assert.strictEqual(w.__module.exports, w.Detectizr, "module.exports is Detectizr, and the global stays");
+		assert.strictEqual(w.Detectizr.os.name, "mac os", "detected on load");
+		assert.ok(htmlClasses(w).indexOf("macOs") !== -1, "classes written");
+	});
+
+	QUnit.test("strict mode, where this is undefined", function(assert) {
+		var w = load({ ua: MAC, module: "strict" });
+		assert.strictEqual(w.Detectizr.os.name, "mac os");
+	});
+
+	QUnit.test("AMD, as a named module so a plain <script> next to RequireJS still works", function(assert) {
+		var w = load({ ua: MAC, module: "amd" });
+		assert.strictEqual(w.__amd.length, 1);
+		assert.strictEqual(w.__amd[0].name, "detectizr");
+		assert.strictEqual(w.__amd[0].value, w.Detectizr);
+	});
+
+	QUnit.test("Modernizr loaded after Detectizr", function(assert) {
+		var w = load({ ua: MAC, modernizr: false });
+		assert.strictEqual(w.Detectizr.os.name, "mac os", "objects without Modernizr");
+		assert.strictEqual(htmlClasses(w).indexOf("macos"), -1, "no classes yet");
+		w.eval("window.Modernizr = { addTest: function(name) { document.documentElement.className += ' ' + name.toLowerCase(); } };");
+		w.Detectizr.detect();
+		assert.ok(htmlClasses(w).indexOf("macos") !== -1, "classes after detect()");
+	});
+
+	QUnit.test("server rendering: no window or document", function(assert) {
+		var ctx = env.loadServer();
+		var D = ctx.module.exports;
+		assert.strictEqual(typeof D.detect, "function", "exported");
+		assert.strictEqual(ctx.Detectizr, undefined, "no global on the server");
+		assert.strictEqual(D.device, undefined, "nothing detected");
+		D.detect();
+		D.init();
+		assert.strictEqual(D.device, undefined, "detect() and init() do nothing");
+	});
+
+	QUnit.test("an engine without globalThis falls back to this", function(assert) {
+		var ctx = env.loadServer(true);
+		assert.strictEqual(typeof ctx.module.exports.detect, "function");
+	});
+});
+
 /*
  * Known bugs. These tests describe the CORRECT behaviour and are expected to
  * fail today; QUnit reports them as "todo". When a bug gets fixed QUnit fails
