@@ -94,6 +94,20 @@ html.mobile .live{border-color:#e0128a}html.mobile .live .say-mobile{display:blo
 html.tablet .live{border-color:#0b9e6c}html.tablet .live .say-tablet{display:block}
 html.tv .live{border-color:#d98c00}html.tv .live .say-tv{display:block}
 .live small{display:block;font:400 14px Inter,sans-serif;color:var(--muted);margin-top:6px}
+/* when to use */
+.uses{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.use{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,5fr) minmax(0,4fr);gap:8px 32px;padding:22px 0;border-bottom:1px solid var(--line);align-items:start}
+.use h3{font-size:19px;padding-top:2px}
+.use p{margin:0;color:var(--muted)}
+.use p code,.use h3 code{color:var(--ink)}
+.use pre{font-size:13px;padding:12px 14px}
+.notfor{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:34px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.notfor h3{grid-column:1/-1;padding:18px 22px 0;font-size:18px}
+.notfor div{padding:14px 22px 20px;border-left:1px solid var(--line)}.notfor div:nth-of-type(1){border-left:0}
+.notfor b{display:block;font-weight:600;margin-bottom:2px}
+.notfor span{color:var(--muted);font-size:15px}
+@media(max-width:900px){.use{grid-template-columns:minmax(0,1fr)}.notfor{grid-template-columns:repeat(2,minmax(0,1fr))}.notfor div:nth-of-type(3){border-left:0}.notfor div:nth-of-type(n+3){border-top:1px solid var(--line)}}
+@media(max-width:600px){.notfor{grid-template-columns:minmax(0,1fr)}.notfor div{border-left:0;border-top:1px solid var(--line)}.notfor div:nth-of-type(1){border-top:0}}
 /* install */
 .callout{border-left:4px solid var(--cobalt);background:var(--zone);padding:12px 16px;border-radius:0 10px 10px 0;font-size:15px}
 /* options table */
@@ -116,6 +130,7 @@ footer a{padding:6px 0;display:inline-block}
     <a class="brand" href="#">Detectizr</a>
     <a class="l" href="#try">Try a user agent</a>
     <a class="l" href="#usage">Usage</a>
+    <a class="l" href="#when">When to use it</a>
     <a class="l" href="#install">Install</a>
     <a class="l" href="#options">Options</a>
     <a class="l" href="https://github.com/barisaydinoglu/Detectizr">GitHub</a>
@@ -205,7 +220,73 @@ Detectizr.detect({ detectScreen: <span class="k">false</span> });</pre></div>
   </div>
 </section>
 
-<section class="band zone" id="install">
+<section class="band zone" id="when">
+  <div class="wrap">
+    <div class="sec-h">
+      <h2>When feature detection is not enough</h2>
+      <p>Reach for Modernizr, <code>@supports</code> and media queries first. Use Detectizr when you need to know which device, system or browser it is, not what it supports.</p>
+    </div>
+    <ul class="uses">
+      <li class="use">
+        <h3>Platform conventions</h3>
+        <p>Show <code>⌘</code> or <code>Ctrl</code> in shortcuts, the right download for macOS, Windows or Linux, the App Store badge on iOS and Google Play on Android.</p>
+        <pre><span class="k">var</span> mod = Detectizr.os.name === <span class="s">"mac os"</span>
+  ? <span class="s">"⌘"</span> : <span class="s">"Ctrl"</span>;</pre>
+      </li>
+      <li class="use">
+        <h3>Add to Home Screen</h3>
+        <p>Android fires <code>beforeinstallprompt</code>, so you can offer an install button. Safari on iOS never does, and a missing event cannot be detected. Show the Share menu instructions there.</p>
+        <pre><span class="k">.ios</span> .install-steps { display: block; }</pre>
+      </li>
+      <li class="use">
+        <h3>In-app browsers</h3>
+        <p>Inside Instagram, Facebook or TikTok, Google sign-in refuses to run (<code>disallowed_useragent</code>) and downloads often fail. Ask the user to open the page in their browser.</p>
+        <pre><span class="k">if</span> (Detectizr.browser.app) {
+  <span class="c">// "instagram", "facebook", "tiktok"</span>
+  showOpenInBrowserHint();
+}</pre>
+      </li>
+      <li class="use">
+        <h3>Engine bugs</h3>
+        <p>Safari on iOS zooms into form fields with text below 16px. No feature test sees that. Years ago, Safari 6.0 crashed on <code>calc()</code> with a <code>transition</code> (<a href="https://bugs.webkit.org/show_bug.cgi?id=100568">WebKit 100568</a>).</p>
+        <pre><span class="k">.ios</span> input, <span class="k">.ios</span> select,
+<span class="k">.ios</span> textarea { font-size: 16px; }</pre>
+      </li>
+      <li class="use">
+        <h3>TVs and consoles</h3>
+        <p>A big screen without touch or mouse looks like a desktop to media queries. Make focus visible from the sofa and keep everything reachable with a remote.</p>
+        <pre><span class="k">.tv</span> :focus-visible {
+  outline-width: 6px;
+}</pre>
+      </li>
+      <li class="use">
+        <h3>Heavy effects on phones</h3>
+        <p>Phones support the animation, but a full-page transform or 3D hero can still stutter. Skip the heavy script, and respect <code>prefers-reduced-motion</code> too.</p>
+        <pre><span class="k">if</span> (Modernizr.desktop) {
+  startParallax();
+}</pre>
+      </li>
+      <li class="use">
+        <h3>Bug reports</h3>
+        <p>Attach the device, system and browser to a support form or error log, so you know where it broke without asking.</p>
+        <pre>report.env = {
+  device: Detectizr.device,
+  os: Detectizr.os,
+  browser: Detectizr.browser
+};</pre>
+      </li>
+    </ul>
+    <div class="notfor">
+      <h3>Use something else for</h3>
+      <div><b>Feature support</b><span>Modernizr or <code>@supports</code></span></div>
+      <div><b>Layout</b><span>Media queries on width and height</span></div>
+      <div><b>Hover styles</b><span><code>@media (hover: hover)</code> keeps hover on touch laptops and drops it on tablets</span></div>
+      <div><b>Security</b><span>Never. Anyone can change a user agent.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="install">
   <div class="wrap">
     <div class="sec-h">
       <h2>Install</h2>
@@ -227,7 +308,7 @@ Detectizr.detect({ detectScreen: <span class="k">false</span> });</pre></div>
   </div>
 </section>
 
-<section class="band" id="options">
+<section class="band zone" id="options">
   <div class="wrap">
     <div class="sec-h">
       <h2>Options</h2>
