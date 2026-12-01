@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.1](https://github.com/barisaydinoglu/Detectizr/compare/v2.5.0...v2.5.1) (2026-12-01)
+
+
+### Fixed
+
+* load as a module in webpack, Vite and other bundlers ([4c9cbf4](https://github.com/barisaydinoglu/Detectizr/commit/4c9cbf467940369c0ca08cecae7aeb8042b0c12e)), closes [#54](https://github.com/barisaydinoglu/Detectizr/issues/54)
+* report 64bit on macOS ([2412dad](https://github.com/barisaydinoglu/Detectizr/commit/2412dad580df9f010ce8891e3ee521298cdcf841))
+
 ## [2.5.0](https://github.com/barisaydinoglu/Detectizr/compare/v2.4.1...v2.5.0) (2026-12-01)
 
 
