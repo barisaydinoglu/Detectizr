@@ -57,6 +57,26 @@ QUnit.test("a second detect() removes the classes of the first", function(assert
 	assert.ok(hasClass("chrome131") && hasClass("desktop"), "second detection applied");
 });
 
+QUnit.test("switching between macOS and another system does not pile up classes", function(assert) {
+	var mac = "mozilla/5.0 (macintosh; intel mac os x 10_15_7) chrome/131.0.0.0 safari/537.36",
+		iphone = "mozilla/5.0 (iphone; cpu iphone os 17_1 like mac os x) version/17.1 mobile/15e148 safari/604.1",
+		first, i;
+	function detectAs(ua) {
+		Detectizr.browser = { userAgent: ua };
+		Detectizr.detect();
+	}
+	detectAs(mac);
+	assert.ok(/(^|\s)macos(\s|$)/.test(document.documentElement.className), "macos class");
+	detectAs(iphone);
+	first = document.documentElement.className;
+	for (i = 0; i < 5; i += 1) {
+		detectAs(mac);
+		detectAs(iphone);
+	}
+	assert.strictEqual(document.documentElement.className, first, "same classes after 5 round trips");
+	assert.notOk(/(^|\s)os(\s|$)/.test(first), "no stray os class");
+});
+
 QUnit.module("useragent");
 
 userAgentsToTest.forEach(function(useragent2test) {
