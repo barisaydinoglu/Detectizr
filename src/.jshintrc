@@ -19,6 +19,7 @@
 
 	"globals": {
 		"window": true,
+		"globalThis": false,
 		"JSON": false,
 
 		"jQuery": true,

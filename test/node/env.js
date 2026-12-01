@@ -8,6 +8,7 @@
  */
 var fs = require("fs");
 var path = require("path");
+var vm = require("vm");
 var JSDOM = require("jsdom").JSDOM;
 var createInstrumenter = require("istanbul-lib-instrument").createInstrumenter;
 
@@ -64,6 +65,8 @@ function defineValue(obj, name, value) {
  * @param {string} [opts.ua] navigator.userAgent ("" allowed)
  * @param {string} [opts.vendor] navigator.vendor
  * @param {*} [opts.opera] window.opera
+ * @param {string} [opts.module] load it like a bundler would: "cjs" (module and exports, this is
+ *   module.exports), "amd" (a define() that records calls in window.__amd) or "strict" (this is undefined)
  * @param {boolean|Object} [opts.modernizr] false = no Modernizr, true = fake one, {mq: [...]} = fake with mq()
  * @param {string} [opts.className] initial class attribute of <html>
  * @param {Array|null} [opts.plugins] navigator.plugins; null removes it
@@ -156,9 +159,39 @@ function load(opts) {
 		win.Modernizr = createModernizr(win, opts.modernizr && opts.modernizr.mq);
 	}
 
-	win.eval(getCode());
+	if (opts.module === "cjs") {
+		win.__module = { exports: {} };
+		win.eval("(function(module, exports) {\n" + getCode() + "\n}).call(__module.exports, __module, __module.exports);");
+	} else if (opts.module === "amd") {
+		win.__amd = [];
+		win.eval("(function(define) {\n" + getCode() + "\n})((function() {\n" +
+			"function define(name, deps, factory) { __amd.push({ name: name, deps: deps, value: factory() }); }\n" +
+			"define.amd = {};\nreturn define;\n})());");
+	} else if (opts.module === "strict") {
+		win.eval("(function() {\n\"use strict\";\n" + getCode() + "\n}).call(undefined);");
+	} else {
+		win.eval(getCode());
+	}
 	windows.push(win);
 	return win;
+}
+
+/**
+ * Loads Detectizr where there is no window or document, like require() during server
+ * rendering. With noGlobalThis it runs as an old engine would, through `this`.
+ * Returns the context with its module object.
+ */
+function loadServer(noGlobalThis) {
+	var ctx = vm.createContext({});
+	ctx.module = { exports: {} };
+	if (noGlobalThis) {
+		vm.runInContext("(function(globalThis) {\n" + getCode() + "\n}).call(this, undefined);", ctx);
+	} else {
+		vm.runInContext(getCode(), ctx);
+	}
+	ctx.close = function() {};
+	windows.push(ctx);
+	return ctx;
 }
 
 /**
@@ -194,6 +227,7 @@ function collectCoverage() {
 module.exports = {
 	SRC: SRC,
 	load: load,
+	loadServer: loadServer,
 	detectUA: detectUA,
 	htmlClasses: htmlClasses,
 	wait: wait,
