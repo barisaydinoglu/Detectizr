@@ -558,7 +558,8 @@
 					os.name = "bsd";
 				}
 			}
-			if (test(/\sx64|\sx86|\swin64|\swow64|\samd64/)) {
+			// macOS has been 64-bit only since 10.15, and its user agent never says so
+			if (test(/\sx64|\sx86|\swin64|\swow64|\samd64/) || (os.name === "mac os" && !test(/ppc|powerpc/))) {
 				os.addressRegisterSize = "64bit";
 			} else {
 				os.addressRegisterSize = "32bit";

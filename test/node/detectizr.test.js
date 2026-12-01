@@ -510,6 +510,12 @@ QUnit.module("operating system", function() {
 		assert.ok(htmlClasses(w).indexOf("32bit") !== -1);
 	});
 
+	QUnit.test("macOS is 64 bit, PowerPC Macs are not", function(assert) {
+		assert.strictEqual(run("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15").os.addressRegisterSize, "64bit", "Safari");
+		assert.strictEqual(run("Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:133.0) Gecko/20100101 Firefox/133.0").os.addressRegisterSize, "64bit", "Firefox");
+		assert.strictEqual(run("Mozilla/5.0 (Macintosh; U; PPC Mac OS X 10_5_8; en-us) AppleWebKit/531.22.7 (KHTML, like Gecko) Version/4.0.5 Safari/531.22.7").os.addressRegisterSize, "32bit", "PowerPC");
+	});
+
 	QUnit.test("settings do not leak into the next detect() call", function(assert) {
 		var w = load();
 		detectUA(w, "Mozilla/5.0 (Windows NT 10.0)", { detectOS: false });
