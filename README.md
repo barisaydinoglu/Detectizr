@@ -44,6 +44,17 @@ The version above is updated with every release. To always get the newest 2.x re
 npm install detectizr
 ```
 
+With a bundler (webpack, Vite, Rollup, esbuild), import Modernizr first. Detectizr runs as soon as it is imported:
+
+```js
+import "./modernizr"; // your Modernizr build
+import Detectizr from "detectizr";
+
+console.log(Detectizr.device.type, Detectizr.os.name);
+```
+
+If Modernizr is loaded later, call `Detectizr.detect()` once it is there to add the classes. Importing Detectizr during server rendering is safe; it only detects in the browser.
+
 **Download**
 
 Every [GitHub release](https://github.com/barisaydinoglu/Detectizr/releases) has `detectizr.js`, `detectizr.min.js` and its source map attached.
