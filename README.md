@@ -32,11 +32,13 @@ Load Detectizr after Modernizr.
 
 <!-- x-release-please-start-version -->
 ```html
-<script src="https://cdn.jsdelivr.net/gh/barisaydinoglu/Detectizr@2.5.1/dist/detectizr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/detectizr@2.5.1/dist/detectizr.min.js"></script>
 ```
 <!-- x-release-please-end -->
 
 The version above is updated with every release. To always get the newest 2.x release instead, use `@2`; it can take a few days to update because of CDN caching.
+
+The files come from the npm package. Older links to `cdn.jsdelivr.net/gh/barisaydinoglu/Detectizr@…` keep working.
 
 **npm**
 
