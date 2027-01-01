@@ -34,7 +34,7 @@
     "test": "test"
   },
   "devDependencies": {
-    "acorn": "^8.19.0",
+    "acorn": "^8.19.2",
     "grunt": "^1.6.3",
     "grunt-cli": "^1.5.0",
     "grunt-compare-size": "^0.4.2",
@@ -47,7 +47,7 @@
     "istanbul-lib-instrument": "^6.0.3",
     "istanbul-lib-report": "^3.0.1",
     "istanbul-reports": "^3.2.0",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.3.0",
     "load-grunt-tasks": "^5.1.0",
     "modernizr": "^3.13.1",
     "qunit": "^3.0.0"
